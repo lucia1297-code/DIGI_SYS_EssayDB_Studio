@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGI_SYS EssayDB Studio · 서술형 DB 통합 작업기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    .hidden { display: none !important; }
+    body {
+      font-family: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+    }
+    .tab-btn-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      border: 1px solid #6366f1;
+    }
+    .tab-btn-inactive {
+      background-color: #111827;
+      color: #94a3b8;
+      border: 1px solid #1e293b;
+    }
+    .tab-btn-inactive:hover {
+      background-color: #1e293b;
+      color: #f8fafc;
+    }
+    /* Dark Mode Surface & Contrast Theme */
+    header, .bg-white {
+      background-color: #111827 !important;
+      color: #e2e8f0 !important;
+    }
+    .bg-slate-50 {
+      background-color: #0f172a !important;
+    }
+    .bg-slate-100 {
+      background-color: #1e293b !important;
+      color: #cbd5e1 !important;
+    }
+    .border-slate-200, .border-slate-100, .border-slate-300 {
+      border-color: #1e293b !important;
+    }
+    .text-slate-900, .text-slate-800 {
+      color: #f1f5f9 !important;
+    }
+    .text-slate-700, .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    .text-slate-500, .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+    .bg-indigo-50, .bg-indigo-50\/60, .bg-indigo-50\/50 {
+      background-color: rgba(79, 70, 229, 0.14) !important;
+      border-color: rgba(99, 102, 241, 0.35) !important;
+    }
+    .text-indigo-900, .text-indigo-800, .text-indigo-700 {
+      color: #a5b4fc !important;
+    }
+    .bg-emerald-50 {
+      background-color: rgba(16, 185, 129, 0.14) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
+    }
+    .text-emerald-800, .text-emerald-700 {
+      color: #6ee7b7 !important;
+    }
+    .bg-amber-50, .bg-amber-50\/70 {
+      background-color: rgba(245, 158, 11, 0.14) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+    }
+    .text-amber-900, .text-amber-800, .text-amber-700 {
+      color: #fcd34d !important;
+    }
+    .bg-sky-50 {
+      background-color: rgba(14, 165, 233, 0.14) !important;
+      border-color: rgba(14, 165, 233, 0.35) !important;
+    }
+    .text-sky-800, .text-sky-700 {
+      color: #7dd3fc !important;
+    }
+    .bg-violet-50 {
+      background-color: rgba(139, 92, 246, 0.14) !important;
+      border-color: rgba(139, 92, 246, 0.35) !important;
+    }
+    .text-violet-800 {
+      color: #c4b5fd !important;
+    }
+    .bg-rose-50 {
+      background-color: rgba(244, 63, 94, 0.14) !important;
+      border-color: rgba(244, 63, 94, 0.35) !important;
+    }
+    .text-rose-800, .text-rose-700 {
+      color: #fda4af !important;
+    }
+    input, select, textarea {
+      background-color: #0b1120 !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+    input::placeholder {
+      color: #64748b !important;
+    }
+    tr:hover {
+      background-color: rgba(99, 102, 241, 0.08) !important;
+    }
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #1e293b !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-sm">
+          DS
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">DIGI_SYS EssayDB Studio</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">v2.0 · IndexedDB</span>
+          </div>
+          <p class="text-xs text-slate-500">대용량 자동 저장 · 시점별 스냅샷 롤백 · 오류 자동 우회</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="autosave-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-slate-400" id="autosave-dot"></span>
+          <span id="autosave-text">대기 중</span>
+        </span>
+        <button id="btn-undo" type="button" disabled class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition" title="직전 작업 취소 (Ctrl+Z)">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          직전 취소
+        </button>
+        <button id="btn-open-snapshots" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100 transition">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          시점 복구 (<span id="snapshot-count-badge">0</span>)
+        </button>
+        <button id="btn-save-app-html" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+          <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i>
+          앱 저장 (.html)
+        </button>
+        <button id="btn-export-checkpoint" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+          <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
+          백업 (.json)
+        </button>
+        <button id="btn-open-load-modal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+          파일 / 복원
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Resume Banner -->
+  <div id="resume-banner" class="hidden bg-indigo-50 border-b border-indigo-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm text-indigo-900">
+        <i data-lucide="database-zap" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+        <span>
+          이전 작업 중단 지점이 자동 저장되어 있습니다:
+          <strong id="resume-info-text" class="font-semibold"></strong>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-resume-local" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+          중단 지점부터 이어하기
+        </button>
+        <button id="btn-discard-local" type="button" class="px-3 py-1 rounded-md text-xs font-medium bg-white text-slate-600 border border-slate-300 hover:bg-slate-50 transition">
+          새로 시작
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Status Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span>스캔대상 파일목록</span>
+          <i data-lucide="files" class="w-4 h-4 text-slate-400"></i>
+        </div>
+        <div class="text-xl font-bold text-slate-900" id="stat-scan-total">0</div>
+        <div class="text-xs text-slate-500 mt-1" id="stat-scan-sub">미처리: 0건</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span>미분류학교 DB</span>
+          <i data-lucide="inbox" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div class="text-xl font-bold text-amber-600" id="stat-unclassified-total">0</div>
+        <div class="text-xs text-slate-500 mt-1" id="stat-unclassified-sub">남은 작업: 0건</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span>유형별모의고 DB</span>
+          <i data-lucide="layers" class="w-4 h-4 text-sky-500"></i>
+        </div>
+        <div class="text-xl font-bold text-sky-600" id="stat-mock-total">0</div>
+        <div class="text-xs text-slate-500 mt-1" id="stat-mock-sub">누적 등록</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span>전체학교 마스터 DB</span>
+          <i data-lucide="database" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div class="text-xl font-bold text-emerald-600" id="stat-master-total">0</div>
+        <div class="text-xs text-slate-500 mt-1" id="stat-master-sub">이번 세션 추가: +0건</div>
+      </div>
+    </section>
+
+    <!-- Workflow Guide & Linear 1 -> 2 -> 3 -> 4 Stepper -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-slate-700">
+          <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">작업 순서</span>
+          <span id="workflow-hint-text" class="font-medium">1단계에서 JSON 파일을 불러오거나 폴더를 스캔한 뒤, 2→3→4단계 순서로 진행하세요.</span>
+        </div>
+        <button id="btn-load-sample" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 underline underline-offset-2">
+          샘플 데이터로 순서 체험하기
+        </button>
+      </div>
+
+      <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <button id="tab-btn-folder" type="button" class="tab-btn-active px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold shrink-0">1</span>
+          <span>파일 준비 / 폴더 스캔</span>
+        </button>
+        <button id="tab-btn-scan" type="button" class="tab-btn-inactive px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] flex items-center justify-center font-bold shrink-0">2</span>
+          <span>누락 대조 · 큐 추가</span>
+        </button>
+        <button id="tab-btn-classify" type="button" class="tab-btn-inactive px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] flex items-center justify-center font-bold shrink-0">3</span>
+          <span>미분류 분류 작업</span>
+        </button>
+        <button id="tab-btn-master" type="button" class="tab-btn-inactive px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] flex items-center justify-center font-bold shrink-0">4</span>
+          <span>최종 분석 · Excel · 저장</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- TAB 0: Safe Folder Scanner -->
+    <section id="tab-panel-folder" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-3 border-b border-slate-100">
+          <div class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/60 flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-indigo-700 mb-1">방법 A · 기존 JSON 파일이 있는 경우</div>
+              <h2 class="text-sm font-bold text-slate-900">보유 중인 4개 JSON 파일 불러오기</h2>
+              <p class="text-xs text-slate-600 mt-1">이미 만들어 둔 스캔목록·미분류·모의고·마스터DB JSON 파일을 한 번에 올리고 바로 2단계 또는 3단계로 넘어갑니다.</p>
+            </div>
+            <div>
+              <button id="btn-step1-open-json" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+                <i data-lucide="file-up" class="w-4 h-4"></i>
+                JSON 파일 4개 불러오기
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-slate-600 mb-1">방법 B · 시험지 폴더를 새로 스캔하는 경우</div>
+              <h2 class="text-sm font-bold text-slate-900">E: / D: 폴더 안전 스캔 (오류 자동 우회)</h2>
+              <p class="text-xs text-slate-600 mt-1">시스템 보호 폴더($RECYCLE.BIN 등)는 자동으로 건너뛰며 500폴더마다 자동 저장합니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-pick-folder" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm">
+                <i data-lucide="folder-open" class="w-4 h-4"></i>
+                E: / D: 폴더 선택 및 스캔 시작
+              </button>
+              <button id="btn-pick-folder-fallback" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                호환 모드
+              </button>
+              <input id="input-folder-fallback" type="file" webkitdirectory directory multiple class="hidden" />
+              <button id="btn-stop-folder-scan" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">
+                중단 · 다음 단계로
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-semibold text-slate-700">대상 확장자:</span>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="scan-ext-chk" value=".hwpx" checked /> .hwpx</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="scan-ext-chk" value=".hwp" checked /> .hwp</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="scan-ext-chk" value=".pdf" checked /> .pdf</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="scan-ext-chk" value=".docx" checked /> .docx</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="scan-ext-chk" value=".txt" checked /> .txt</label>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+            <input id="chk-auto-next-step" type="checkbox" checked />
+            스캔 완료/중단 시 자동으로 2단계(대조·분류)로 이동
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-lg border border-slate-200 bg-white">
+            <div class="text-slate-500">탐색한 폴더</div>
+            <div id="live-scan-dirs" class="text-lg font-bold text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-lg border border-slate-200 bg-white">
+            <div class="text-slate-500">발견된 대상 파일</div>
+            <div id="live-scan-found" class="text-lg font-bold text-indigo-600 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-lg border border-slate-200 bg-white">
+            <div class="text-slate-500">건너뛴 오류/보호 폴더</div>
+            <div id="live-scan-skipped" class="text-lg font-bold text-amber-600 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-lg border border-slate-200 bg-white">
+            <div class="text-slate-500">현재 상태</div>
+            <div id="live-scan-status" class="text-sm font-bold text-emerald-600 mt-1">대기 중</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-slate-700">실시간 스캔 및 오류 우회 로그</span>
+            <button id="btn-dl-scan-errors" type="button" class="text-xs font-medium text-amber-700 hover:underline">건너뛴 오류 목록 저장 (.json)</button>
+          </div>
+          <div id="live-scan-log" class="h-52 overflow-y-auto bg-slate-900 text-slate-100 font-mono text-xs p-3 rounded-lg space-y-1">
+            <div class="text-slate-400">폴더를 선택하면 안전 스캔을 시작합니다. 500폴더마다 자동 저장되며 접근 불가 폴더는 자동 건너뜁니다.</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-go-step2-after-scan" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+            찾은 파일로 2단계(미처리 대조 및 큐 추가) 이동 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Unclassified Classification Workbench -->
+    <section id="tab-panel-classify" class="space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
+            <span>분류 진행률</span>
+            <span id="classify-progress-label" class="text-indigo-600 font-bold">0%</span>
+            <span id="classify-counts-label" class="text-xs font-normal text-slate-500">(0 / 0 처리)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-jump-checkpoint" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              마지막 미처리 지점으로 이동
+            </button>
+            <button id="btn-go-step4" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+              4단계(최종 저장)로 이동 →
+            </button>
+            <select id="select-classify-filter" class="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white">
+              <option value="all">전체 보기</option>
+              <option value="pending">미처리만 보기</option>
+              <option value="hold">보류만 보기</option>
+              <option value="done">완료만 보기</option>
+              <option value="skip">제외만 보기</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="classify-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="classify-empty" class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+          <i data-lucide="file-json" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-base font-semibold text-slate-800">불러온 미분류 서술형 DB가 없습니다</h2>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">
+          상단의 <strong>파일 / 복원</strong> 버튼을 눌러 JSON 파일을 올리거나, <strong>0. E:/D: 폴더 안전 스캔</strong>에서 시험지를 직접 스캔하세요.
+        </p>
+        <div class="pt-2 flex flex-wrap justify-center gap-2">
+          <button id="btn-empty-open-modal" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+            JSON 파일 불러오기
+          </button>
+          <button id="btn-empty-sample" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            샘플 데이터로 시작
+          </button>
+        </div>
+      </div>
+
+      <!-- Workbench Grid -->
+      <div id="classify-workbench" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col max-h-[620px]">
+          <div class="p-3 border-b border-slate-200 flex items-center gap-2">
+            <input id="input-queue-search" type="text" placeholder="파일명, 학교, 경로 검색..." class="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="classify-queue-list" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+          <div class="p-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
+            <button id="btn-queue-prev-page" type="button" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100">이전</button>
+            <span id="queue-page-info">1 / 1</span>
+            <button id="btn-queue-next-page" type="button" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100">다음</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span id="item-cursor-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">#1</span>
+              <span id="item-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">미처리</span>
+              <h3 id="item-title" class="text-sm font-bold text-slate-900 truncate max-w-md">항목 제목</h3>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev-item" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-300 hover:bg-slate-50">이전 항목</button>
+              <button id="btn-next-item" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-300 hover:bg-slate-50">다음 항목</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs text-slate-600 break-all">
+              <span class="font-semibold text-slate-700">원본 경로/출처:</span>
+              <span id="item-source-path">-</span>
+            </div>
+            <button id="btn-auto-parse" type="button" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 transition">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              파일명에서 자동 추출
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">학교명 / 출처</label>
+              <input id="field-school" type="text" placeholder="예: 은평고, 대성고" class="w-full text-sm px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">학년</label>
+              <select id="field-grade" class="w-full text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">선택</option>
+                <option value="고1">고1</option>
+                <option value="고2">고2</option>
+                <option value="고3">고3</option>
+                <option value="중1">중1</option>
+                <option value="중2">중2</option>
+                <option value="중3">중3</option>
+                <option value="공통">공통/모의</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">연도</label>
+              <input id="field-year" type="text" placeholder="예: 2025" class="w-full text-sm px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">학기 / 시험</label>
+              <select id="field-exam" class="w-full text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">선택</option>
+                <option value="1학기 중간">1학기 중간</option>
+                <option value="1학기 기말">1학기 기말</option>
+                <option value="2학기 중간">2학기 중간</option>
+                <option value="2학기 기말">2학기 기말</option>
+                <option value="모의고사">모의고사</option>
+                <option value="수능특강/완성">수능특강/완성</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">서술형 유형</label>
+              <input id="field-type" type="text" placeholder="예: 영작, 요약빈칸, 어법수정" class="w-full text-sm px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">작업 메모</label>
+              <input id="field-memo" type="text" placeholder="특이사항 메모" class="w-full text-sm px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">원본 데이터 (JSON 미리보기 / 직접 수정 가능)</label>
+              <span class="text-[11px] text-slate-400">IndexedDB에 자동 저장됩니다</span>
+            </div>
+            <textarea id="field-raw-json" rows="7" class="w-full font-mono text-xs p-3 rounded-lg border border-slate-300 bg-slate-900 text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-move-master" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                마스터DB 편입 후 다음
+              </button>
+              <button id="btn-move-mock" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                유형별모의고DB로 이동
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-mark-hold" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                보류 후 다음
+              </button>
+              <button id="btn-mark-skip" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                제외(중복)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Scan List Cross-Check -->
+    <section id="tab-panel-scan" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">스캔대상 파일목록 vs DB 대조</h2>
+            <p class="text-xs text-slate-500">17,000+건의 파일 목록을 기존 DB와 대조하여 아직 처리되지 않은 파일만 빠르게 걸러냅니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-add-filtered-to-queue" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+              미처리 파일을 3단계(분류 작업)로 보내기 →
+            </button>
+            <button id="btn-export-unprocessed-scan" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+              미처리 목록 JSON 내보내기
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input id="scan-search" type="text" placeholder="경로, 폴더, 학교명 검색..." class="sm:col-span-2 text-sm px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="scan-ext-filter" class="text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+            <option value="all">모든 확장자</option>
+            <option value=".hwpx">.hwpx</option>
+            <option value=".hwp">.hwp</option>
+            <option value=".pdf">.pdf</option>
+            <option value=".docx">.docx</option>
+            <option value=".txt">.txt</option>
+          </select>
+          <select id="scan-status-filter" class="text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+            <option value="unprocessed">미처리 파일만</option>
+            <option value="processed">DB 등록 완료만</option>
+            <option value="all">전체 보기</option>
+          </select>
+        </div>
+
+        <div id="scan-ext-summary" class="flex flex-wrap gap-2 text-xs"></div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 w-10">번호</th>
+                <th class="py-2.5 px-3">파일명</th>
+                <th class="py-2.5 px-3">전체 경로</th>
+                <th class="py-2.5 px-3 w-20">확장자</th>
+                <th class="py-2.5 px-3 w-24">대조 상태</th>
+              </tr>
+            </thead>
+            <tbody id="scan-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span id="scan-result-count">총 0건</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-scan-prev" type="button" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50">이전</button>
+            <span id="scan-page-info">1 / 1</span>
+            <button id="btn-scan-next" type="button" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50">다음</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Unified Step 4 - Final DB Analysis, Charts, Dedupe, Excel CSV & JSON Export -->
+    <section id="tab-panel-master" class="hidden space-y-4">
+      <!-- Analytics & Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">상위 학교별 분포 (Top 10)</h3>
+          <div class="relative h-72">
+            <canvas id="studio-chart-schools"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">서술형 유형 분포</h3>
+          <div class="relative h-72">
+            <canvas id="studio-chart-types"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">JSON 필드(스키마) 채움률 진단</h3>
+          <div id="studio-schema-list" class="space-y-2.5 overflow-y-auto max-h-72 pr-1 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Export & Viewer Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: Dedupe & All Exports -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <h2 class="text-base font-bold text-slate-900">DB 정리 및 내보내기</h2>
+          <p class="text-xs text-slate-500">중복을 정리하고 Excel(CSV) 및 최종 JSON 파일로 저장하세요.</p>
+
+          <button id="btn-dedupe-master" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100 transition">
+            <span>마스터DB 중복 항목 자동 정리 (스냅샷 후 실행)</span>
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </button>
+
+          <div class="grid grid-cols-1 gap-2 pt-1">
+            <button id="btn-dl-excel-csv" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+              <span>현재 조회 결과 Excel용 CSV 저장</span>
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-dl-issues-json" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition">
+              <span>결측·중복 의심 항목만 JSON 저장</span>
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-dl-master" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+              <span>DIGI_SYS_전체학교_서술형_마스터DB.json</span>
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-dl-unclassified" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+              <span>DIGI_SYS_미분류학교_서술형DB.json</span>
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-dl-mock" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition">
+              <span>DIGI_SYS_유형별모의고_서술형DB.json</span>
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-dl-checkpoint-2" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">
+              <span>전체 작업 체크포인트 (이어하기용).json</span>
+              <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <h3 class="text-xs font-bold text-slate-700 mb-2">최근 작업 로그</h3>
+            <ul id="work-log-list" class="space-y-1.5 text-xs text-slate-600 max-h-40 overflow-y-auto"></ul>
+          </div>
+        </div>
+
+        <!-- Right: Table + Raw JSON Inspector -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-slate-900">최종 DB 조회 및 진단</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="master-db-source" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                  <option value="master">전체학교 마스터DB</option>
+                  <option value="mock">유형별모의고 DB</option>
+                  <option value="unclassified">미분류학교 DB</option>
+                </select>
+                <select id="master-issue-filter" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                  <option value="all">전체 상태</option>
+                  <option value="missing">학교/유형 누락만</option>
+                  <option value="duplicate">중복 의심만</option>
+                </select>
+                <input id="master-search" type="text" placeholder="학교, 학년, 유형 검색..." class="text-xs px-3 py-1.5 rounded-lg border border-slate-300" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2 px-3 w-10">#</th>
+                    <th class="py-2 px-3">학교/출처</th>
+                    <th class="py-2 px-3">학년·시험</th>
+                    <th class="py-2 px-3">유형</th>
+                    <th class="py-2 px-3">파일/요약</th>
+                    <th class="py-2 px-3 w-16">진단</th>
+                  </tr>
+                </thead>
+                <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span id="master-result-count">총 0건</span>
+              <div class="flex items-center gap-2">
+                <button id="btn-master-prev" type="button" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50">이전</button>
+                <span id="master-page-info">1 / 1</span>
+                <button id="btn-master-next" type="button" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50">다음</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Raw JSON Inspector -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-800">선택 항목 원본 JSON 상세 보기</h3>
+              <button id="btn-copy-master-json" type="button" class="text-xs font-medium text-indigo-600 hover:underline">복사</button>
+            </div>
+            <pre id="master-inspector-json" class="bg-slate-900 text-slate-100 rounded-lg p-3 text-xs font-mono overflow-auto max-h-48 whitespace-pre-wrap break-all">위 표에서 행을 클릭하면 원본 JSON이 표시됩니다.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Load Files / Checkpoint Modal -->
+  <div id="load-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">JSON 파일 및 체크포인트 불러오기 (UTF-8 / EUC-KR 자동 지원)</h2>
+        <button id="btn-close-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div id="drop-zone" class="border-2 border-dashed border-indigo-300 bg-indigo-50/50 rounded-xl p-6 text-center space-y-2 cursor-pointer hover:bg-indigo-50 transition">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-600 mx-auto"></i>
+          <p class="text-sm font-semibold text-slate-800">JSON 파일들을 한 번에 끌어다 놓거나 클릭해서 선택하세요</p>
+          <p class="text-xs text-slate-500">파일명을 자동으로 인식하여 스캔목록 · 미분류 · 유형별모의고 · 마스터DB · 체크포인트에 배치합니다.</p>
+          <input id="input-multi-files" type="file" accept=".json" multiple class="hidden" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
+            <span class="font-semibold text-slate-800 block mb-1">1. _DIGI_SYS_스캔대상_파일목록.json</span>
+            <span id="slot-status-scan" class="text-slate-500 block mb-2">미로드</span>
+            <input id="file-scan" type="file" accept=".json" class="w-full text-[11px]" />
+          </label>
+
+          <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
+            <span class="font-semibold text-slate-800 block mb-1">2. DIGI_SYS_미분류학교_서술형DB.json</span>
+            <span id="slot-status-unclassified" class="text-slate-500 block mb-2">미로드</span>
+            <input id="file-unclassified" type="file" accept=".json" class="w-full text-[11px]" />
+          </label>
+
+          <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
+            <span class="font-semibold text-slate-800 block mb-1">3. DIGI_SYS_유형별모의고_서술형DB.json</span>
+            <span id="slot-status-mock" class="text-slate-500 block mb-2">미로드</span>
+            <input id="file-mock" type="file" accept=".json" class="w-full text-[11px]" />
+          </label>
+
+          <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
+            <span class="font-semibold text-slate-800 block mb-1">4. DIGI_SYS_전체학교_서술형_마스터DB.json</span>
+            <span id="slot-status-master" class="text-slate-500 block mb-2">미로드</span>
+            <input id="file-master" type="file" accept=".json" class="w-full text-[11px]" />
+          </label>
+        </div>
+
+        <label class="block p-3 rounded-lg border border-amber-200 bg-amber-50/70 hover:border-amber-400 cursor-pointer text-xs">
+          <span class="font-bold text-amber-900 block mb-1">이전 중단 지점 복원 (체크포인트 .json 불러오기)</span>
+          <span class="text-amber-700 block mb-2">저장해 둔 체크포인트 파일을 불러오면 작업 위치, 분류 상태, 수정 내역이 그대로 복구됩니다.</span>
+          <input id="file-checkpoint" type="file" accept=".json" class="w-full text-[11px]" />
+        </label>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btn-modal-done" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+          작업 화면으로 돌아가기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshot Time-Travel Modal -->
+  <div id="snapshot-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">특정 시점으로 되돌리기 (스냅샷 복구)</h2>
+          <p class="text-xs text-slate-500">자동·수동 저장된 시점 중 원하는 지점을 선택해 상태를 복원합니다.</p>
+        </div>
+        <button id="btn-close-snapshots" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div class="flex items-center gap-2">
+          <input id="input-snapshot-label" type="text" placeholder="책갈피 이름 (예: 은평고 분류 시작 전)" class="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <button id="btn-create-snapshot" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-violet-600 text-white hover:bg-violet-700 transition shrink-0">
+            현재 시점 책갈피 저장
+          </button>
+        </div>
+
+        <div id="snapshot-list" class="space-y-2"></div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btn-snapshots-done" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2">
+    <span id="toast-msg">알림</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'digisys_essay_db_checkpoint_v2';
+      const IDB_NAME = 'DIGI_SYS_Studio_DB';
+      const IDB_STORE = 'kv_store';
+
+      const state = {
+        scanFiles: [],
+        scanMeta: {},
+        scanErrors: [],
+        unclassified: [],
+        unclassifiedMeta: { wrapperType: 'array', key: null, rawRoot: null },
+        mockDb: [],
+        mockMeta: { wrapperType: 'array', key: null, rawRoot: null },
+        masterDb: [],
+        masterMeta: { wrapperType: 'array', key: null, rawRoot: null },
+        sessionAddedMaster: 0,
+        cursorIndex: 0,
+        activeTab: 'folder',
+        classifyFilter: 'all',
+        queueSearch: '',
+        queuePage: 1,
+        scanSearch: '',
+        scanExtFilter: 'all',
+        scanStatusFilter: 'unprocessed',
+        scanPage: 1,
+        masterSource: 'master',
+        masterSearch: '',
+        masterPage: 1,
+        logs: [],
+        lastSavedAt: null
+      };
+
+      const undoStack = [];
+      let snapshots = []; // { id, time, label, summary, data }
+      let isScanningActive = false;
+      let hasUnsavedChanges = false;
+      let processedCountSinceSnapshot = 0;
+
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const box = $('toast-box');
+        $('toast-msg').textContent = msg;
+        box.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => box.classList.add('hidden'), 3000);
+      }
+
+      function nowStr() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function addLog(text) {
+        state.logs.unshift({ time: nowStr(), text });
+        if (state.logs.length > 100) state.logs.length = 100;
+      }
+
+      function cloneStateSnapshot() {
+        return JSON.parse(JSON.stringify(state));
+      }
+
+      // IndexedDB Wrapper (High-capacity persistence)
+      function openIdb() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unsupported'));
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbSet(key, val) {
+        const db = await openIdb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbGet(key) {
+        const db = await openIdb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbDelete(key) {
+        const db = await openIdb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function saveLocalCheckpoint() {
+        state.lastSavedAt = nowStr();
+        hasUnsavedChanges = false;
+        const snapshotData = cloneStateSnapshot();
+        try {
+          await idbSet('latest_state', snapshotData);
+          $('autosave-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+          $('autosave-text').textContent = `IndexedDB 저장 (${state.lastSavedAt.slice(11, 16)})`;
+        } catch (err) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotData));
+            $('autosave-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+            $('autosave-text').textContent = `로컬 저장 (${state.lastSavedAt.slice(11, 16)})`;
+          } catch (e2) {
+            $('autosave-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
+            $('autosave-text').textContent = '파일 백업 권장';
+          }
+        }
+      }
+
+      async function saveSnapshotsToStorage() {
+        $('snapshot-count-badge').textContent = String(snapshots.length);
+        try {
+          await idbSet('snapshots', snapshots);
+        } catch (e) {
+          // ignore if storage unavailable
+        }
+      }
+
+      async function createSnapshot(label) {
+        const done = state.unclassified.filter((x) => x._status !== 'pending').length;
+        const snap = {
+          id: 'snap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          time: nowStr(),
+          label: label || '자동 스냅샷',
+          summary: `미분류 ${done}/${state.unclassified.length} · 마스터 ${state.masterDb.length} · 스캔 ${state.scanFiles.length}`,
+          data: cloneStateSnapshot()
+        };
+        snapshots.unshift(snap);
+        if (snapshots.length > 15) snapshots.length = 15;
+        await saveSnapshotsToStorage();
+        renderSnapshotList();
+      }
+
+      function pushUndo(actionLabel) {
+        undoStack.push({ label: actionLabel, data: cloneStateSnapshot() });
+        if (undoStack.length > 20) undoStack.shift();
+        $('btn-undo').disabled = undoStack.length === 0;
+      }
+
+      function performUndo() {
+        if (undoStack.length === 0) return;
+        const prev = undoStack.pop();
+        $('btn-undo').disabled = undoStack.length === 0;
+        restoreFromCheckpointObj(prev.data);
+        addLog(`실행 취소(Undo): ${prev.label}`);
+        saveLocalCheckpoint();
+        showToast(`직전 작업 취소됨: ${prev.label}`);
+      }
+
+      function renderSnapshotList() {
+        const container = $('snapshot-list');
+        if (!container) return;
+        container.innerHTML = '';
+        if (snapshots.length === 0) {
+          container.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">저장된 시점 스냅샷이 없습니다.</div>';
+          return;
+        }
+        snapshots.forEach((snap) => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2';
+          card.innerHTML = `
+            <div>
+              <div class="text-xs font-bold text-slate-900">${escapeHtml(snap.label)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(snap.time)} · ${escapeHtml(snap.summary)}</div>
+            </div>
+            <button type="button" class="btn-restore-snap px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white hover:bg-violet-700 transition">
+              이 시점으로 복원
+            </button>
+          `;
+          card.querySelector('.btn-restore-snap').addEventListener('click', () => {
+            pushUndo(`스냅샷 복원 전 (${snap.label})`);
+            restoreFromCheckpointObj(JSON.parse(JSON.stringify(snap.data)));
+            addLog(`시점 복원 완료: ${snap.label} (${snap.time})`);
+            saveLocalCheckpoint();
+            $('snapshot-modal').classList.add('hidden');
+            showToast(`"${snap.label}" 시점으로 되돌렸습니다.`);
+          });
+          container.appendChild(card);
+        });
+      }
+
+      async function checkLocalCheckpoint() {
+        try {
+          const savedSnaps = await idbGet('snapshots');
+          if (Array.isArray(savedSnaps)) {
+            snapshots = savedSnaps;
+            $('snapshot-count-badge').textContent = String(snapshots.length);
+          }
+        } catch (e) {}
+
+        let saved = null;
+        try {
+          saved = await idbGet('latest_state');
+        } catch (e) {}
+        if (!saved) {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) saved = JSON.parse(raw);
+          } catch (e) {}
+        }
+
+        if (saved) {
+          const totalUn = (saved.unclassified || []).length;
+          const doneUn = (saved.unclassified || []).filter((x) => x._status !== 'pending').length;
+          if (totalUn > 0 || (saved.masterDb || []).length > 0 || (saved.scanFiles || []).length > 0) {
+            $('resume-info-text').textContent = `${saved.lastSavedAt || '최근'} · 미분류 ${doneUn}/${totalUn}건 · 마스터 ${(saved.masterDb || []).length}건 · 스캔 ${(saved.scanFiles || []).length}건`;
+            $('resume-banner').classList.remove('hidden');
+          }
+        }
+      }
+
+      // Normalize DBs
+      function parseFlexibleDb(json, defaultSchoolKey) {
+        if (Array.isArray(json)) {
+          return {
+            items: json.map((item, idx) => normalizeItem(item, idx)),
+            meta: { wrapperType: 'array', key: null, rawRoot: null }
+          };
+        }
+        if (json && typeof json === 'object') {
+          const candidateKeys = ['items', 'data', 'records', 'questions', 'list', 'db', 'files'];
+          for (const k of candidateKeys) {
+            if (Array.isArray(json[k])) {
+              const rawRoot = { ...json };
+              delete rawRoot[k];
+              return {
+                items: json[k].map((item, idx) => normalizeItem(item, idx)),
+                meta: { wrapperType: 'object_key', key: k, rawRoot }
+              };
+            }
+          }
+          const entries = Object.entries(json);
+          const hasArrayValues = entries.some(([, v]) => Array.isArray(v));
+          if (hasArrayValues) {
+            const items = [];
+            entries.forEach(([groupKey, val]) => {
+              if (Array.isArray(val)) {
+                val.forEach((entry) => {
+                  const norm = normalizeItem(entry, items.length);
+                  if (!norm.school && defaultSchoolKey) norm.school = groupKey;
+                  norm._groupKey = groupKey;
+                  items.push(norm);
+                });
+              }
+            });
+            return { items, meta: { wrapperType: 'school_map', key: null, rawRoot: null } };
+          }
+          const items = entries.map(([k, v], idx) => normalizeItem(typeof v === 'object' && v !== null ? { id: k, ...v } : { key: k, value: v }, idx));
+          return { items, meta: { wrapperType: 'array', key: null, rawRoot: null } };
+        }
+        return { items: [], meta: { wrapperType: 'array', key: null, rawRoot: null } };
+      }
+
+      function normalizeItem(raw, idx) {
+        if (typeof raw === 'string') {
+          return {
+            _uid: 'uid_' + idx + '_' + Math.random().toString(36).slice(2, 7),
+            _status: 'pending',
+            _memo: '',
+            school: '',
+            grade: '',
+            year: '',
+            exam: '',
+            type: '',
+            filePath: raw,
+            title: getBaseName(raw),
+            rawObj: { file: raw }
+          };
+        }
+        const obj = (raw && typeof raw === 'object') ? { ...raw } : { value: raw };
+        const filePath = obj.file_path || obj.filePath || obj.path || obj.source || obj.file || obj.filename || '';
+        const title = obj.title || obj.filename || obj.name || obj.question_id || (filePath ? getBaseName(filePath) : `항목 #${idx + 1}`);
+        return {
+          _uid: obj._uid || ('uid_' + idx + '_' + Math.random().toString(36).slice(2, 7)),
+          _status: obj._status || 'pending',
+          _memo: obj._memo || obj.memo || '',
+          school: obj.school || obj.학교 || obj.학교명 || '',
+          grade: obj.grade || obj.학년 || '',
+          year: String(obj.year || obj.연도 || ''),
+          exam: obj.exam || obj.시험 || obj.학기 || '',
+          type: obj.type || obj.유형 || obj.문항유형 || '',
+          filePath: String(filePath),
+          title: String(title),
+          rawObj: obj
+        };
+      }
+
+      function getBaseName(p) {
+        if (!p) return '';
+        const parts = String(p).split(/[\\/]/);
+        return parts[parts.length - 1] || p;
+      }
+
+      function getExt(p) {
+        const base = getBaseName(p);
+        const idx = base.lastIndexOf('.');
+        return idx >= 0 ? base.slice(idx).toLowerCase() : '';
+      }
+
+      function serializeItemsForExport(items, meta) {
+        const cleaned = items.map((it) => {
+          const copy = { ...(it.rawObj || {}) };
+          if (it.school) { copy.school = it.school; if ('학교' in copy) copy.학교 = it.school; if ('학교명' in copy) copy.학교명 = it.school; } else { delete copy.school; delete copy.학교; delete copy.학교명; }
+          if (it.grade) { copy.grade = it.grade; if ('학년' in copy) copy.학년 = it.grade; } else { delete copy.grade; delete copy.학년; }
+          if (it.year) { copy.year = it.year; if ('연도' in copy) copy.연도 = it.year; } else { delete copy.year; delete copy.연도; }
+          if (it.exam) { copy.exam = it.exam; if ('시험' in copy) copy.시험 = it.exam; if ('학기' in copy) copy.학기 = it.exam; } else { delete copy.exam; delete copy.시험; delete copy.학기; }
+          if (it.type) { copy.type = it.type; if ('유형' in copy) copy.유형 = it.type; if ('문항유형' in copy) copy.문항유형 = it.type; } else { delete copy.type; delete copy.유형; delete copy.문항유형; }
+          if (it._memo) copy.memo = it._memo; else delete copy.memo;
+          if (it.filePath && !copy.path && !copy.file_path && !copy.file) copy.file = it.filePath;
+          delete copy._uid;
+          delete copy._status;
+          return copy;
+        });
+
+        if (meta && meta.wrapperType === 'object_key' && meta.key) {
+          return {
+            ...(meta.rawRoot || {}),
+            updated_at: nowStr(),
+            total: cleaned.length,
+            [meta.key]: cleaned
+          };
+        }
+        if (meta && meta.wrapperType === 'school_map') {
+          const grouped = {};
+          items.forEach((it, i) => {
+            const key = it.school || it._groupKey || '미분류';
+            if (!grouped[key]) grouped[key] = [];
+            grouped[key].push(cleaned[i]);
+          });
+          return grouped;
+        }
+        return cleaned;
+      }
+
+      function restoreFromCheckpointObj(saved) {
+        if (!saved || typeof saved !== 'object') return false;
+        Object.keys(state).forEach((k) => {
+          if (saved[k] !== undefined) state[k] = saved[k];
+        });
+        if (state.scanFiles.length > 0) {
+          $('slot-status-scan').textContent = `복원됨 (${state.scanFiles.length.toLocaleString()}건)`;
+          $('slot-status-scan').className = 'text-emerald-600 font-semibold block mb-2';
+        }
+        if (state.unclassified.length > 0) {
+          $('slot-status-unclassified').textContent = `복원됨 (${state.unclassified.length.toLocaleString()}건)`;
+          $('slot-status-unclassified').className = 'text-emerald-600 font-semibold block mb-2';
+        }
+        if (state.mockDb.length > 0) {
+          $('slot-status-mock').textContent = `복원됨 (${state.mockDb.length.toLocaleString()}건)`;
+          $('slot-status-mock').className = 'text-emerald-600 font-semibold block mb-2';
+        }
+        if (state.masterDb.length > 0) {
+          $('slot-status-master').textContent = `복원됨 (${state.masterDb.length.toLocaleString()}건)`;
+          $('slot-status-master').className = 'text-emerald-600 font-semibold block mb-2';
+        }
+        renderAll();
+        return true;
+      }
+
+      function autoParseMetadata(text) {
+        const result = { school: '', year: '', grade: '', exam: '' };
+        if (!text) return result;
+        const yearMatch = text.match(/(20[1-3]\d)/);
+        if (yearMatch) result.year = yearMatch[1];
+
+        const schoolMatch = text.replace(/모의고사/g, '').match(/([가-힣]{2,8}(?:여고|과고|외고|자사고|고|중))(?![가-힣])/);
+        if (schoolMatch) result.school = schoolMatch[1];
+
+        if (/고\s*1|1학년/.test(text)) result.grade = '고1';
+        else if (/고\s*2|2학년/.test(text)) result.grade = '고2';
+        else if (/고\s*3|3학년/.test(text)) result.grade = '고3';
+        else if (/중\s*1/.test(text)) result.grade = '중1';
+        else if (/중\s*2/.test(text)) result.grade = '중2';
+        else if (/중\s*3/.test(text)) result.grade = '중3';
+
+        if (/1학기\s*중간|1중/.test(text)) result.exam = '1학기 중간';
+        else if (/1학기\s*기말|1기/.test(text)) result.exam = '1학기 기말';
+        else if (/2학기\s*중간|2중/.test(text)) result.exam = '2학기 중간';
+        else if (/2학기\s*기말|2기/.test(text)) result.exam = '2학기 기말';
+        else if (/모의|학평|모평/.test(text)) result.exam = '모의고사';
+        else if (/수특|수능특강|수완/.test(text)) result.exam = '수능특강/완성';
+
+        return result;
+      }
+
+      function downloadJson(filename, dataObj) {
+        const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // Encoding-safe JSON file upload (UTF-8 + automatic EUC-KR fallback)
+      function handleFileUpload(file, forcedSlot) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          let json = null;
+          const buf = e.target.result;
+          try {
+            const utf8Text = new TextDecoder('utf-8').decode(buf).replace(/^\uFEFF/, '');
+            json = JSON.parse(utf8Text);
+          } catch (utfErr) {
+            try {
+              const eucText = new TextDecoder('euc-kr').decode(buf);
+              json = JSON.parse(eucText);
+              showToast(`${file.name}: EUC-KR(CP949) 인코딩을 자동 복구했습니다.`);
+            } catch (eucErr) {
+              showToast(`JSON 파싱 오류 (${file.name}): 파일 형식을 확인해 주세요.`);
+              return;
+            }
+          }
+
+          const name = file.name;
+          if (forcedSlot === 'checkpoint' || (json && json.STORAGE_VERSION === 'digisys_checkpoint') || (json && Array.isArray(json.unclassified) && Array.isArray(json.masterDb) && json.cursorIndex !== undefined)) {
+            pushUndo('체크포인트 파일 복원 전');
+            restoreFromCheckpointObj(json);
+            await saveLocalCheckpoint();
+            showToast(`체크포인트 복원 완료 (${name})`);
+            $('load-modal').classList.add('hidden');
+            return;
+          }
+
+          let slot = forcedSlot;
+          if (!slot) {
+            if (name.includes('미분류')) slot = 'unclassified';
+            else if (name.includes('유형별') || name.includes('모의고')) slot = 'mock';
+            else if (name.includes('마스터')) slot = 'master';
+            else if (name.includes('스캔대상') || name.includes('파일목록') || (json && Array.isArray(json.files))) slot = 'scan';
+          }
+
+          if (!slot) {
+            showToast(`파일 역할을 자동 판별하지 못했습니다: ${name}. 개별 칸에서 선택해 주세요.`);
+            return;
+          }
+
+          pushUndo(`${name} 로드 전`);
+          if (slot === 'scan') {
+            const filesArr = Array.isArray(json) ? json : (Array.isArray(json.files) ? json.files : []);
+            state.scanFiles = filesArr;
+            state.scanMeta = Array.isArray(json) ? {} : { created_at: json.created_at, total: json.total };
+            $('slot-status-scan').textContent = `로드됨 (${filesArr.length.toLocaleString()}건)`;
+            $('slot-status-scan').className = 'text-emerald-600 font-semibold block mb-2';
+            addLog(`스캔대상 파일목록 로드 (${filesArr.length.toLocaleString()}건)`);
+          } else if (slot === 'unclassified') {
+            const parsed = parseFlexibleDb(json, true);
+            state.unclassified = parsed.items;
+            state.unclassifiedMeta = parsed.meta;
+            state.cursorIndex = 0;
+            $('slot-status-unclassified').textContent = `로드됨 (${parsed.items.length.toLocaleString()}건)`;
+            $('slot-status-unclassified').className = 'text-emerald-600 font-semibold block mb-2';
+            addLog(`미분류학교 DB 로드 (${parsed.items.length.toLocaleString()}건)`);
+          } else if (slot === 'mock') {
+            const parsed = parseFlexibleDb(json, false);
+            state.mockDb = parsed.items;
+            state.mockMeta = parsed.meta;
+            $('slot-status-mock').textContent = `로드됨 (${parsed.items.length.toLocaleString()}건)`;
+            $('slot-status-mock').className = 'text-emerald-600 font-semibold block mb-2';
+            addLog(`유형별모의고 DB 로드 (${parsed.items.length.toLocaleString()}건)`);
+          } else if (slot === 'master') {
+            const parsed = parseFlexibleDb(json, true);
+            state.masterDb = parsed.items;
+            state.masterMeta = parsed.meta;
+            $('slot-status-master').textContent = `로드됨 (${parsed.items.length.toLocaleString()}건)`;
+            $('slot-status-master').className = 'text-emerald-600 font-semibold block mb-2';
+            addLog(`전체학교 마스터 DB 로드 (${parsed.items.length.toLocaleString()}건)`);
+          }
+
+          await createSnapshot(`파일 로드: ${name}`);
+          await saveLocalCheckpoint();
+          renderAll();
+          showToast(`${name} 불러오기 완료`);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function buildProcessedPathSet() {
+        const set = new Set();
+        const addItem = (it) => {
+          if (it.filePath) {
+            set.add(it.filePath.toLowerCase());
+            set.add(getBaseName(it.filePath).toLowerCase());
+          }
+          if (it.title) set.add(it.title.toLowerCase());
+        };
+        state.masterDb.forEach(addItem);
+        state.mockDb.forEach(addItem);
+        state.unclassified.forEach(addItem);
+        return set;
+      }
+
+      function renderStats() {
+        const processedSet = buildProcessedPathSet();
+        let scanUnprocessed = 0;
+        state.scanFiles.forEach((f) => {
+          const p = typeof f === 'string' ? f : (f.path || f.file || '');
+          if (!processedSet.has(p.toLowerCase()) && !processedSet.has(getBaseName(p).toLowerCase())) {
+            scanUnprocessed++;
+          }
+        });
+
+        $('stat-scan-total').textContent = state.scanFiles.length.toLocaleString();
+        $('stat-scan-sub').textContent = `미처리 추정: ${scanUnprocessed.toLocaleString()}건`;
+
+        const pendingCount = state.unclassified.filter((x) => x._status === 'pending').length;
+        $('stat-unclassified-total').textContent = state.unclassified.length.toLocaleString();
+        $('stat-unclassified-sub').textContent = `남은 작업: ${pendingCount.toLocaleString()}건`;
+
+        $('stat-mock-total').textContent = state.mockDb.length.toLocaleString();
+        $('stat-master-total').textContent = state.masterDb.length.toLocaleString();
+        $('stat-master-sub').textContent = `이번 세션 추가: +${state.sessionAddedMaster.toLocaleString()}건`;
+      }
+
+      function renderClassifyTab() {
+        const total = state.unclassified.length;
+        const done = state.unclassified.filter((x) => x._status !== 'pending').length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        $('classify-progress-label').textContent = `${pct}%`;
+        $('classify-counts-label').textContent = `(${done.toLocaleString()} / ${total.toLocaleString()} 처리)`;
+        $('classify-progress-bar').style.width = `${pct}%`;
+
+        if (total === 0) {
+          $('classify-empty').classList.remove('hidden');
+          $('classify-workbench').classList.add('hidden');
+          return;
+        }
+        $('classify-empty').classList.add('hidden');
+        $('classify-workbench').classList.remove('hidden');
+
+        const q = state.queueSearch.trim().toLowerCase();
+        const f = state.classifyFilter;
+        const filtered = state.unclassified.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+          if (f !== 'all' && item._status !== f) return false;
+          if (!q) return true;
+          return (
+            (item.title || '').toLowerCase().includes(q) ||
+            (item.school || '').toLowerCase().includes(q) ||
+            (item.filePath || '').toLowerCase().includes(q)
+          );
+        });
+
+        const pageSize = 30;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (state.queuePage > totalPages) state.queuePage = totalPages;
+        const start = (state.queuePage - 1) * pageSize;
+        const pageItems = filtered.slice(start, start + pageSize);
+
+        $('queue-page-info').textContent = `${state.queuePage} / ${totalPages}`;
+        const listEl = $('classify-queue-list');
+        listEl.innerHTML = '';
+
+        const statusBadgeMap = {
+          pending: ['미처리', 'bg-slate-100 text-slate-600'],
+          done: ['완료', 'bg-emerald-100 text-emerald-700'],
+          hold: ['보류', 'bg-amber-100 text-amber-700'],
+          skip: ['제외', 'bg-rose-100 text-rose-700']
+        };
+
+        pageItems.forEach(({ item, idx }) => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          const isActive = idx === state.cursorIndex;
+          row.className = `w-full text-left px-3 py-2.5 flex items-start justify-between gap-2 transition ${isActive ? 'bg-indigo-50 border-l-4 border-indigo-600' : 'hover:bg-slate-50'}`;
+          const [stLabel, stCls] = statusBadgeMap[item._status] || statusBadgeMap.pending;
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-800 truncate">#${idx + 1} ${escapeHtml(item.title || '제목 없음')}</div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.school || '학교 미지정')} · ${escapeHtml(item.grade || '-')}</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${stCls}">${stLabel}</span>
+          `;
+          row.addEventListener('click', () => {
+            state.cursorIndex = idx;
+            saveLocalCheckpoint();
+            renderClassifyTab();
+          });
+          listEl.appendChild(row);
+        });
+
+        if (state.cursorIndex >= total) state.cursorIndex = total - 1;
+        if (state.cursorIndex < 0) state.cursorIndex = 0;
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return;
+
+        $('item-cursor-badge').textContent = `#${state.cursorIndex + 1} / ${total}`;
+        const [curStLabel, curStCls] = statusBadgeMap[cur._status] || statusBadgeMap.pending;
+        $('item-status-badge').textContent = curStLabel;
+        $('item-status-badge').className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${curStCls}`;
+        $('item-title').textContent = cur.title || `항목 #${state.cursorIndex + 1}`;
+        $('item-source-path').textContent = cur.filePath || '경로 정보 없음';
+
+        $('field-school').value = cur.school || '';
+        $('field-grade').value = cur.grade || '';
+        $('field-year').value = cur.year || '';
+        $('field-exam').value = cur.exam || '';
+        $('field-type').value = cur.type || '';
+        $('field-memo').value = cur._memo || '';
+        $('field-raw-json').value = JSON.stringify(cur.rawObj || {}, null, 2);
+      }
+
+      function renderScanTab() {
+        const processedSet = buildProcessedPathSet();
+        const extCounts = {};
+        const rows = [];
+        const q = state.scanSearch.trim().toLowerCase();
+
+        for (let i = 0; i < state.scanFiles.length; i++) {
+          const f = state.scanFiles[i];
+          const p = typeof f === 'string' ? f : (f.path || f.file || '');
+          const ext = getExt(p) || '기타';
+          extCounts[ext] = (extCounts[ext] || 0) + 1;
+
+          const isProcessed = processedSet.has(p.toLowerCase()) || processedSet.has(getBaseName(p).toLowerCase());
+          if (state.scanStatusFilter === 'unprocessed' && isProcessed) continue;
+          if (state.scanStatusFilter === 'processed' && !isProcessed) continue;
+          if (state.scanExtFilter !== 'all' && ext !== state.scanExtFilter) continue;
+          if (q && !p.toLowerCase().includes(q)) continue;
+
+          rows.push({ idx: i + 1, path: p, base: getBaseName(p), ext, isProcessed });
+        }
+
+        const summaryEl = $('scan-ext-summary');
+        summaryEl.innerHTML = '';
+        Object.entries(extCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8)
+          .forEach(([ext, cnt]) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-medium';
+            chip.textContent = `${ext}: ${cnt.toLocaleString()}건`;
+            summaryEl.appendChild(chip);
+          });
+
+        const pageSize = 50;
+        const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+        if (state.scanPage > totalPages) state.scanPage = totalPages;
+        const start = (state.scanPage - 1) * pageSize;
+        const pageRows = rows.slice(start, start + pageSize);
+
+        $('scan-result-count').textContent = `검색 결과: ${rows.length.toLocaleString()}건`;
+        $('scan-page-info').textContent = `${state.scanPage} / ${totalPages}`;
+
+        const tbody = $('scan-table-body');
+        tbody.innerHTML = '';
+        if (pageRows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">표시할 파일이 없습니다.</td></tr>';
+          return;
+        }
+        pageRows.forEach((r) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-2 px-3 text-slate-500">${r.idx}</td>
+            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(r.base)}</td>
+            <td class="py-2 px-3 text-slate-500 break-all">${escapeHtml(r.path)}</td>
+            <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(r.ext)}</span></td>
+            <td class="py-2 px-3">${r.isProcessed ? '<span class="text-emerald-600 font-semibold">DB 등록됨</span>' : '<span class="text-amber-600 font-semibold">미처리</span>'}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      let studioChartSchools = null;
+      let studioChartTypes = null;
+
+      function getMasterAnalysisList() {
+        const list = state.masterSource === 'mock'
+          ? state.mockDb
+          : (state.masterSource === 'unclassified' ? state.unclassified : state.masterDb);
+
+        const seen = new Set();
+        const schoolCounts = {};
+        const typeCounts = {};
+        const fieldPresence = {};
+
+        list.forEach((it) => {
+          const dKey = (it.filePath || `${it.school}|${it.title}`).toLowerCase().trim();
+          it._isDupe = false;
+          if (dKey) {
+            if (seen.has(dKey)) it._isDupe = true;
+            else seen.add(dKey);
+          }
+          it._isMissing = !it.school || !it.type;
+
+          const sLabel = it.school || '(미지정)';
+          schoolCounts[sLabel] = (schoolCounts[sLabel] || 0) + 1;
+          const tLabel = it.type || '(미지정)';
+          typeCounts[tLabel] = (typeCounts[tLabel] || 0) + 1;
+
+          if (it.rawObj && typeof it.rawObj === 'object') {
+            Object.keys(it.rawObj).forEach((k) => {
+              const v = it.rawObj[k];
+              if (v !== null && v !== undefined && String(v).trim() !== '') {
+                fieldPresence[k] = (fieldPresence[k] || 0) + 1;
+              }
+            });
+          }
+        });
+
+        return { list, schoolCounts, typeCounts, fieldPresence };
+      }
+
+      function renderMasterTab() {
+        const { list, schoolCounts, typeCounts, fieldPresence } = getMasterAnalysisList();
+
+        // Render Schema Fill Rates
+        const schemaEl = $('studio-schema-list');
+        schemaEl.innerHTML = '';
+        const totalAll = list.length || 1;
+        const fields = Object.entries(fieldPresence).sort((a, b) => b[1] - a[1]).slice(0, 12);
+        if (fields.length === 0) {
+          schemaEl.innerHTML = '<div class="text-slate-400 text-center py-6">분석할 데이터가 없습니다.</div>';
+        } else {
+          fields.forEach(([k, cnt]) => {
+            const pct = Math.round((cnt / totalAll) * 100);
+            const row = document.createElement('div');
+            row.innerHTML = `
+              <div class="flex justify-between mb-0.5">
+                <span class="font-semibold text-slate-700">${escapeHtml(k)}</span>
+                <span class="text-slate-500">${cnt.toLocaleString()}건 (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-500" style="width:${pct}%"></div>
+              </div>
+            `;
+            schemaEl.appendChild(row);
+          });
+        }
+
+        // Render Chart.js Charts
+        if (typeof window.Chart === 'function') {
+          const topSchools = Object.entries(schoolCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+          if (studioChartSchools) studioChartSchools.destroy();
+          studioChartSchools = new Chart($('studio-chart-schools'), {
+            type: 'bar',
+            data: {
+              labels: topSchools.map((x) => x[0]),
+              datasets: [{ label: '문항 수', data: topSchools.map((x) => x[1]), backgroundColor: '#4f46e5', borderRadius: 4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#cbd5e1' }, grid: { display: false } } } }
+          });
+
+          const topTypes = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+          if (studioChartTypes) studioChartTypes.destroy();
+          studioChartTypes = new Chart($('studio-chart-types'), {
+            type: 'doughnut',
+            data: {
+              labels: topTypes.map((x) => x[0]),
+              datasets: [{
+                data: topTypes.map((x) => x[1]),
+                backgroundColor: ['#4f46e5', '#0284c7', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#64748b', '#06b6d4']
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } } } } }
+          });
+        }
+
+        // Filter Table
+        const q = state.masterSearch.trim().toLowerCase();
+        const issueF = $('master-issue-filter').value;
+        const filtered = list.filter((it) => {
+          if (issueF === 'missing' && !it._isMissing) return false;
+          if (issueF === 'duplicate' && !it._isDupe) return false;
+          if (!q) return true;
+          return (
+            (it.school || '').toLowerCase().includes(q) ||
+            (it.grade || '').toLowerCase().includes(q) ||
+            (it.type || '').toLowerCase().includes(q) ||
+            (it.title || '').toLowerCase().includes(q) ||
+            (it.filePath || '').toLowerCase().includes(q)
+          );
+        });
+
+        const pageSize = 40;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (state.masterPage > totalPages) state.masterPage = totalPages;
+        const start = (state.masterPage - 1) * pageSize;
+        const pageItems = filtered.slice(start, start + pageSize);
+
+        $('master-result-count').textContent = `총 ${filtered.length.toLocaleString()}건`;
+        $('master-page-info').textContent = `${state.masterPage} / ${totalPages}`;
+
+        const tbody = $('master-table-body');
+        tbody.innerHTML = '';
+        if (pageItems.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">데이터가 없습니다.</td></tr>';
+        } else {
+          pageItems.forEach((it, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-indigo-50/50 cursor-pointer transition';
+            let badge = '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">정상</span>';
+            if (it._isDupe) badge = '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">중복</span>';
+            else if (it._isMissing) badge = '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">누락</span>';
+
+            tr.innerHTML = `
+              <td class="py-2 px-3 text-slate-500">${start + idx + 1}</td>
+              <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(it.school || '-')}</td>
+              <td class="py-2 px-3 text-slate-600">${escapeHtml([it.year, it.grade, it.exam].filter(Boolean).join(' ') || '-')}</td>
+              <td class="py-2 px-3 text-slate-600">${escapeHtml(it.type || '-')}</td>
+              <td class="py-2 px-3 text-slate-500 truncate max-w-xs">${escapeHtml(it.title || it._memo || '-')}</td>
+              <td class="py-2 px-3">${badge}</td>
+            `;
+            tr.addEventListener('click', () => {
+              $('master-inspector-json').textContent = JSON.stringify(it.rawObj || {}, null, 2);
+            });
+            tbody.appendChild(tr);
+          });
+        }
+
+        const logEl = $('work-log-list');
+        logEl.innerHTML = '';
+        if (state.logs.length === 0) {
+          logEl.innerHTML = '<li class="text-slate-400">아직 기록된 작업이 없습니다.</li>';
+        } else {
+          state.logs.slice(0, 25).forEach((l) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="text-slate-400">[${l.time.slice(11)}]</span> ${escapeHtml(l.text)}`;
+            logEl.appendChild(li);
+          });
+        }
+      }
+
+      const STEP_HINTS = {
+        folder: '1단계: 기존 JSON 파일을 불러오거나 E:/D: 폴더를 스캔하세요. 완료 후 2단계로 이동합니다.',
+        scan: '2단계: 스캔목록과 기존 DB를 대조해 미처리 파일만 골라낸 뒤 3단계(분류 작업)로 보내세요.',
+        classify: '3단계: 왼쪽 목록에서 문항을 선택해 학교·학년·유형을 지정하고 마스터DB로 편입하세요.',
+        master: '4단계: 중복 항목을 정리한 뒤 최종 JSON 파일들을 PC에 저장하세요.'
+      };
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        $('workflow-hint-text').textContent = STEP_HINTS[tabName] || STEP_HINTS.folder;
+        ['folder', 'scan', 'classify', 'master'].forEach((t) => {
+          const panel = $(`tab-panel-${t}`);
+          const btn = $(`tab-btn-${t}`);
+          const badge = btn.querySelector('span');
+          if (t === tabName) {
+            panel.classList.remove('hidden');
+            btn.className = 'tab-btn-active px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition';
+            if (badge) badge.className = 'w-5 h-5 rounded-full bg-indigo-500 text-white text-[11px] flex items-center justify-center font-bold shrink-0';
+          } else {
+            panel.classList.add('hidden');
+            btn.className = 'tab-btn-inactive px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition';
+            if (badge) badge.className = 'w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] flex items-center justify-center font-bold shrink-0';
+          }
+        });
+        if (tabName === 'classify') renderClassifyTab();
+        if (tabName === 'scan') renderScanTab();
+        if (tabName === 'master') renderMasterTab();
+      }
+
+      function renderAll() {
+        renderStats();
+        switchTab(state.activeTab || 'folder');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function syncCurrentFormToItem() {
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return null;
+        cur.school = $('field-school').value.trim();
+        cur.grade = $('field-grade').value;
+        cur.year = $('field-year').value.trim();
+        cur.exam = $('field-exam').value;
+        cur.type = $('field-type').value.trim();
+        cur._memo = $('field-memo').value.trim();
+        try {
+          cur.rawObj = JSON.parse($('field-raw-json').value);
+        } catch (e) {}
+        return cur;
+      }
+
+      function advanceToNextPending() {
+        const total = state.unclassified.length;
+        for (let i = state.cursorIndex + 1; i < total; i++) {
+          if (state.unclassified[i]._status === 'pending') {
+            state.cursorIndex = i;
+            return;
+          }
+        }
+        if (state.cursorIndex + 1 < total) state.cursorIndex++;
+      }
+
+      async function maybeAutoSnapshot() {
+        processedCountSinceSnapshot++;
+        if (processedCountSinceSnapshot >= 20) {
+          processedCountSinceSnapshot = 0;
+          await createSnapshot('자동 스냅샷 (20건 단위)');
+        }
+      }
+
+      async function loadSampleData() {
+        pushUndo('샘플 데이터 로드 전');
+        state.scanFiles = [
+          'E:\\고등부_기출영어\\2025_은평고_고1_1학기중간_서술형.hwpx',
+          'E:\\고등부_기출영어\\2025_대성고_고2_1학기기말_서술형.pdf',
+          'E:\\고등부_기출영어\\2024_선정고_고1_2학기중간_기출.docx',
+          'E:\\학년별_모의고사\\2025_고2_6월_모평_서술형변형.hwpx',
+          'E:\\고등부_기출영어\\2025_충암고_고1_1학기중간_영작문항.pdf'
+        ];
+        state.unclassified = [
+          normalizeItem({ file: 'E:\\고등부_기출영어\\2025_은평고_고1_1학기중간_서술형.hwpx', question: '다음 우리말에 맞도록 주어진 단어를 배열하여 영작하시오.', answer: 'Not only did she finish...' }, 0),
+          normalizeItem({ file: 'E:\\고등부_기출영어\\2025_대성고_고2_1학기기말_서술형.pdf', question: '밑줄 친 부분을 어법에 맞게 고쳐 쓰시오.', answer: 'having been built' }, 1),
+          normalizeItem({ file: 'E:\\고등부_기출영어\\2025_충암고_고1_1학기중간_영작문항.pdf', question: '글의 요지를 한 문장으로 요약할 때 빈칸 (A), (B)에 들어갈 말을 쓰시오.', answer: '(A) resilience (B) adaptability' }, 2)
+        ];
+        state.mockDb = [
+          normalizeItem({ school: '평가원 모의', year: '2025', grade: '고2', exam: '모의고사', type: '요약빈칸', file: 'E:\\학년별_모의고사\\2025_고2_6월_모평_서술형변형.hwpx' }, 0)
+        ];
+        state.masterDb = [
+          normalizeItem({ school: '선정고', year: '2024', grade: '고1', exam: '2학기 중간', type: '어법수정', file: 'E:\\고등부_기출영어\\2024_선정고_고1_2학기중간_기출.docx' }, 0)
+        ];
+        state.cursorIndex = 0;
+        state.sessionAddedMaster = 0;
+        addLog('테스트용 샘플 데이터 로드 완료');
+        await createSnapshot('샘플 데이터 초기 시점');
+        await saveLocalCheckpoint();
+        renderAll();
+        showToast('샘플 데이터를 불러왔습니다.');
+      }
+
+      // Wire Up Events
+      $('tab-btn-folder').addEventListener('click', () => {
+        if (state.activeTab === 'folder') {
+          showToast("아래 'JSON 파일 4개 불러오기' 또는 'E: / D: 폴더 선택' 버튼을 눌러 시작하세요.");
+          const stepPanel = $('tab-panel-folder');
+          stepPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        switchTab('folder');
+      });
+      $('tab-btn-classify').addEventListener('click', () => switchTab('classify'));
+      $('tab-btn-scan').addEventListener('click', () => switchTab('scan'));
+      $('tab-btn-master').addEventListener('click', () => switchTab('master'));
+
+      $('btn-open-load-modal').addEventListener('click', () => $('load-modal').classList.remove('hidden'));
+      $('btn-step1-open-json').addEventListener('click', () => $('load-modal').classList.remove('hidden'));
+      $('btn-empty-open-modal').addEventListener('click', () => $('load-modal').classList.remove('hidden'));
+      $('btn-close-modal').addEventListener('click', () => $('load-modal').classList.add('hidden'));
+      $('btn-modal-done').addEventListener('click', () => $('load-modal').classList.add('hidden'));
+
+      $('btn-open-snapshots').addEventListener('click', () => {
+        renderSnapshotList();
+        $('snapshot-modal').classList.remove('hidden');
+      });
+      $('btn-close-snapshots').addEventListener('click', () => $('snapshot-modal').classList.add('hidden'));
+      $('btn-snapshots-done').addEventListener('click', () => $('snapshot-modal').classList.add('hidden'));
+      $('btn-create-snapshot').addEventListener('click', async () => {
+        const label = $('input-snapshot-label').value.trim() || `수동 책갈피 (${nowStr().slice(11, 16)})`;
+        $('input-snapshot-label').value = '';
+        await createSnapshot(label);
+        showToast(`시점 책갈피 저장됨: ${label}`);
+      });
+
+      $('btn-undo').addEventListener('click', performUndo);
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+          if (tag !== 'input' && tag !== 'textarea') {
+            e.preventDefault();
+            performUndo();
+          }
+        }
+      });
+
+      $('btn-load-sample').addEventListener('click', loadSampleData);
+      $('btn-empty-sample').addEventListener('click', loadSampleData);
+
+      $('btn-resume-local').addEventListener('click', async () => {
+        let saved = null;
+        try { saved = await idbGet('latest_state'); } catch (e) {}
+        if (!saved) {
+          try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+        }
+        if (saved && restoreFromCheckpointObj(saved)) {
+          $('resume-banner').classList.add('hidden');
+          showToast('이전 중단 지점에서 작업을 이어갑니다.');
+        } else {
+          showToast('복원할 데이터가 없습니다.');
+        }
+      });
+      $('btn-discard-local').addEventListener('click', async () => {
+        try { await idbDelete('latest_state'); } catch (e) {}
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        $('resume-banner').classList.add('hidden');
+        showToast('이전 저장 기록을 비웠습니다.');
+      });
+
+      const dropZone = $('drop-zone');
+      dropZone.addEventListener('click', () => $('input-multi-files').click());
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('bg-indigo-100'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('bg-indigo-100'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('bg-indigo-100');
+        Array.from(e.dataTransfer.files).forEach((f) => handleFileUpload(f, null));
+      });
+      $('input-multi-files').addEventListener('change', (e) => {
+        Array.from(e.target.files).forEach((f) => handleFileUpload(f, null));
+        e.target.value = '';
+      });
+
+      $('file-scan').addEventListener('change', (e) => { if (e.target.files[0]) handleFileUpload(e.target.files[0], 'scan'); e.target.value = ''; });
+      $('file-unclassified').addEventListener('change', (e) => { if (e.target.files[0]) handleFileUpload(e.target.files[0], 'unclassified'); e.target.value = ''; });
+      $('file-mock').addEventListener('change', (e) => { if (e.target.files[0]) handleFileUpload(e.target.files[0], 'mock'); e.target.value = ''; });
+      $('file-master').addEventListener('change', (e) => { if (e.target.files[0]) handleFileUpload(e.target.files[0], 'master'); e.target.value = ''; });
+      $('file-checkpoint').addEventListener('change', (e) => { if (e.target.files[0]) handleFileUpload(e.target.files[0], 'checkpoint'); e.target.value = ''; });
+
+      ['field-school', 'field-grade', 'field-year', 'field-exam', 'field-type', 'field-memo', 'field-raw-json'].forEach((id) => {
+        $(id).addEventListener('input', () => {
+          hasUnsavedChanges = true;
+          syncCurrentFormToItem();
+          saveLocalCheckpoint();
+        });
+      });
+
+      $('btn-auto-parse').addEventListener('click', () => {
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return;
+        pushUndo(`자동 추출 (${cur.title})`);
+        const parsed = autoParseMetadata((cur.filePath || '') + ' ' + (cur.title || ''));
+        if (parsed.school) $('field-school').value = parsed.school;
+        if (parsed.grade) $('field-grade').value = parsed.grade;
+        if (parsed.year) $('field-year').value = parsed.year;
+        if (parsed.exam) $('field-exam').value = parsed.exam;
+        syncCurrentFormToItem();
+        saveLocalCheckpoint();
+        showToast('파일명에서 학교·학년·연도·시험 정보를 추출했습니다.');
+      });
+
+      $('btn-move-master').addEventListener('click', async () => {
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return;
+        pushUndo(`마스터DB 편입 (${cur.title})`);
+        syncCurrentFormToItem();
+        cur._status = 'done';
+        if (!state.masterDb.some((x) => x._uid === cur._uid)) {
+          state.masterDb.push(JSON.parse(JSON.stringify(cur)));
+          state.sessionAddedMaster++;
+        }
+        addLog(`마스터DB 편입: ${cur.school || '학교미상'} - ${cur.title}`);
+        advanceToNextPending();
+        await maybeAutoSnapshot();
+        await saveLocalCheckpoint();
+        renderAll();
+        showToast('마스터DB에 편입하고 다음 항목으로 이동했습니다.');
+      });
+
+      $('btn-move-mock').addEventListener('click', async () => {
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return;
+        pushUndo(`유형별모의고DB 이동 (${cur.title})`);
+        syncCurrentFormToItem();
+        cur._status = 'done';
+        if (!state.mockDb.some((x) => x._uid === cur._uid)) {
+          state.mockDb.push(JSON.parse(JSON.stringify(cur)));
+        }
+        addLog(`유형별모의고DB 이동: ${cur.title}`);
+        advanceToNextPending();
+        await maybeAutoSnapshot();
+        await saveLocalCheckpoint();
+        renderAll();
+        showToast('유형별모의고DB로 이동했습니다.');
+      });
+
+      $('btn-mark-hold').addEventListener('click', async () => {
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return;
+        pushUndo(`보류 처리 (${cur.title})`);
+        syncCurrentFormToItem();
+        cur._status = 'hold';
+        addLog(`보류 처리: ${cur.title}`);
+        advanceToNextPending();
+        await saveLocalCheckpoint();
+        renderAll();
+      });
+
+      $('btn-mark-skip').addEventListener('click', async () => {
+        const cur = state.unclassified[state.cursorIndex];
+        if (!cur) return;
+        pushUndo(`제외 처리 (${cur.title})`);
+        syncCurrentFormToItem();
+        cur._status = 'skip';
+        addLog(`제외(중복) 처리: ${cur.title}`);
+        advanceToNextPending();
+        await saveLocalCheckpoint();
+        renderAll();
+      });
+
+      $('btn-prev-item').addEventListener('click', () => {
+        syncCurrentFormToItem();
+        if (state.cursorIndex > 0) state.cursorIndex--;
+        saveLocalCheckpoint();
+        renderClassifyTab();
+      });
+      $('btn-next-item').addEventListener('click', () => {
+        syncCurrentFormToItem();
+        if (state.cursorIndex < state.unclassified.length - 1) state.cursorIndex++;
+        saveLocalCheckpoint();
+        renderClassifyTab();
+      });
+      $('btn-jump-checkpoint').addEventListener('click', () => {
+        const idx = state.unclassified.findIndex((x) => x._status === 'pending');
+        if (idx >= 0) {
+          state.cursorIndex = idx;
+          renderClassifyTab();
+          showToast(`미처리 지점(#${idx + 1})으로 이동했습니다.`);
+        } else {
+          showToast('모든 미분류 항목이 처리되었습니다.');
+        }
+      });
+
+      $('select-classify-filter').addEventListener('change', (e) => { state.classifyFilter = e.target.value; state.queuePage = 1; renderClassifyTab(); });
+      $('input-queue-search').addEventListener('input', (e) => { state.queueSearch = e.target.value; state.queuePage = 1; renderClassifyTab(); });
+      $('btn-queue-prev-page').addEventListener('click', () => { if (state.queuePage > 1) { state.queuePage--; renderClassifyTab(); } });
+      $('btn-queue-next-page').addEventListener('click', () => { state.queuePage++; renderClassifyTab(); });
+
+      $('scan-search').addEventListener('input', (e) => { state.scanSearch = e.target.value; state.scanPage = 1; renderScanTab(); });
+      $('scan-ext-filter').addEventListener('change', (e) => { state.scanExtFilter = e.target.value; state.scanPage = 1; renderScanTab(); });
+      $('scan-status-filter').addEventListener('change', (e) => { state.scanStatusFilter = e.target.value; state.scanPage = 1; renderScanTab(); });
+      $('btn-scan-prev').addEventListener('click', () => { if (state.scanPage > 1) { state.scanPage--; renderScanTab(); } });
+      $('btn-scan-next').addEventListener('click', () => { state.scanPage++; renderScanTab(); });
+
+      $('btn-add-filtered-to-queue').addEventListener('click', async () => {
+        const processedSet = buildProcessedPathSet();
+        const q = state.scanSearch.trim().toLowerCase();
+        const candidates = [];
+        state.scanFiles.forEach((f) => {
+          const p = typeof f === 'string' ? f : (f.path || f.file || '');
+          const ext = getExt(p) || '기타';
+          const isProc = processedSet.has(p.toLowerCase()) || processedSet.has(getBaseName(p).toLowerCase());
+          if (isProc) return;
+          if (state.scanExtFilter !== 'all' && ext !== state.scanExtFilter) return;
+          if (q && !p.toLowerCase().includes(q)) return;
+          candidates.push(p);
+        });
+        if (candidates.length === 0) {
+          showToast('추가할 미처리 파일이 없습니다.');
+          return;
+        }
+        pushUndo(`미처리 ${candidates.length}건 큐 추가 전`);
+        await createSnapshot(`큐 대량 추가 전 (+${candidates.length}건)`);
+        candidates.forEach((p) => {
+          const norm = normalizeItem(p, state.unclassified.length);
+          Object.assign(norm, autoParseMetadata(p));
+          state.unclassified.push(norm);
+        });
+        addLog(`스캔목록에서 미처리 ${candidates.length}건을 미분류 큐에 추가`);
+        await saveLocalCheckpoint();
+        renderAll();
+        showToast(`미처리 파일 ${candidates.length}건을 3단계(분류 작업)로 보냈습니다.`);
+        switchTab('classify');
+      });
+
+      $('btn-export-unprocessed-scan').addEventListener('click', () => {
+        const processedSet = buildProcessedPathSet();
+        const q = state.scanSearch.trim().toLowerCase();
+        const list = [];
+        state.scanFiles.forEach((f) => {
+          const p = typeof f === 'string' ? f : (f.path || f.file || '');
+          const ext = getExt(p) || '기타';
+          const isProc = processedSet.has(p.toLowerCase()) || processedSet.has(getBaseName(p).toLowerCase());
+          if (isProc) return;
+          if (state.scanExtFilter !== 'all' && ext !== state.scanExtFilter) return;
+          if (q && !p.toLowerCase().includes(q)) return;
+          list.push(p);
+        });
+        downloadJson('DIGI_SYS_미처리_스캔파일목록.json', { created_at: nowStr(), total: list.length, files: list });
+        showToast(`미처리 목록 ${list.length}건 다운로드`);
+      });
+
+      $('master-db-source').addEventListener('change', (e) => { state.masterSource = e.target.value; state.masterPage = 1; renderMasterTab(); });
+      $('master-issue-filter').addEventListener('change', () => { state.masterPage = 1; renderMasterTab(); });
+      $('btn-copy-master-json').addEventListener('click', () => {
+        const text = $('master-inspector-json').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('원본 JSON 복사됨'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('원본 JSON 복사됨');
+        }
+      });
+      $('btn-dl-excel-csv').addEventListener('click', () => {
+        const { list } = getMasterAnalysisList();
+        const headers = ['번호', '학교', '연도', '학년', '시험', '유형', '파일경로', '제목/요약', '진단'];
+        const csvCell = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+        const lines = [headers.map(csvCell).join(',')];
+        list.forEach((it, idx) => {
+          const st = it._isDupe ? '중복' : (it._isMissing ? '누락' : '정상');
+          lines.push([idx + 1, it.school, it.year, it.grade, it.exam, it.type, it.filePath, it.title, st].map(csvCell).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `DIGI_SYS_${state.masterSource}_분석결과.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Excel용 CSV 저장 완료 (${list.length.toLocaleString()}건)`);
+      });
+      $('btn-dl-issues-json').addEventListener('click', () => {
+        const { list } = getMasterAnalysisList();
+        const issues = list.filter((it) => it._isDupe || it._isMissing).map((it) => it.rawObj);
+        downloadJson(`DIGI_SYS_${state.masterSource}_결측중복목록.json`, issues);
+        showToast(`결측·중복 ${issues.length.toLocaleString()}건 저장 완료`);
+      });
+      $('master-search').addEventListener('input', (e) => { state.masterSearch = e.target.value; state.masterPage = 1; renderMasterTab(); });
+      $('btn-master-prev').addEventListener('click', () => { if (state.masterPage > 1) { state.masterPage--; renderMasterTab(); } });
+      $('btn-master-next').addEventListener('click', () => { state.masterPage++; renderMasterTab(); });
+
+      $('btn-dedupe-master').addEventListener('click', async () => {
+        if (state.masterDb.length === 0) {
+          showToast('마스터DB가 비어 있습니다.');
+          return;
+        }
+        pushUndo('마스터DB 중복 정리 전');
+        await createSnapshot('마스터DB 중복 정리 전');
+        const seen = new Set();
+        const unique = [];
+        let removed = 0;
+        state.masterDb.forEach((it) => {
+          const key = (it.filePath || `${it.school}|${it.title}`).toLowerCase().trim();
+          if (key && seen.has(key)) {
+            removed++;
+          } else {
+            if (key) seen.add(key);
+            unique.push(it);
+          }
+        });
+        state.masterDb = unique;
+        addLog(`마스터DB 중복 정리 완료 (${removed}건 제거, ${unique.length}건 유지)`);
+        await saveLocalCheckpoint();
+        renderAll();
+        showToast(`중복 ${removed}건을 정리했습니다. (실수 시 '직전 취소' 가능)`);
+      });
+
+      function exportCheckpointFile() {
+        const payload = { STORAGE_VERSION: 'digisys_checkpoint', ...state, exported_at: nowStr() };
+        downloadJson(`DIGI_SYS_Checkpoint_${nowStr().replace(/[: ]/g, '_')}.json`, payload);
+        showToast('체크포인트 파일이 저장되었습니다.');
+      }
+
+      $('btn-export-checkpoint').addEventListener('click', exportCheckpointFile);
+      $('btn-dl-checkpoint-2').addEventListener('click', exportCheckpointFile);
+
+      $('btn-dl-master').addEventListener('click', () => {
+        downloadJson('DIGI_SYS_전체학교_서술형_마스터DB.json', serializeItemsForExport(state.masterDb, state.masterMeta));
+        showToast('전체학교 마스터DB 다운로드 완료');
+      });
+      $('btn-dl-unclassified').addEventListener('click', () => {
+        const remaining = state.unclassified.filter((x) => x._status === 'pending' || x._status === 'hold');
+        downloadJson('DIGI_SYS_미분류학교_서술형DB.json', serializeItemsForExport(remaining, state.unclassifiedMeta));
+        showToast(`미분류학교 DB(${remaining.length}건) 다운로드 완료`);
+      });
+      $('btn-dl-mock').addEventListener('click', () => {
+        downloadJson('DIGI_SYS_유형별모의고_서술형DB.json', serializeItemsForExport(state.mockDb, state.mockMeta));
+        showToast('유형별모의고 DB 다운로드 완료');
+      });
+
+      // Resilient Folder Scanner (Auto-saves every 500 folders & skips system/locked folders)
+      const SYSTEM_SKIP_DIRS = new Set([
+        '$recycle.bin', 'system volume information', 'recovery', '$winreagent',
+        'config.msi', 'msocache', 'windows', 'program files', 'program files (x86)',
+        'programdata', 'appdata', 'node_modules', '.git', '.vscode'
+      ]);
+      let scanStopRequested = false;
+
+      function appendScanLog(msg, level) {
+        const logBox = $('live-scan-log');
+        const line = document.createElement('div');
+        const color = level === 'warn' ? 'text-amber-400' : (level === 'ok' ? 'text-emerald-400' : 'text-slate-300');
+        line.className = color;
+        line.textContent = `[${nowStr().slice(11)}] ${msg}`;
+        logBox.appendChild(line);
+        if (logBox.children.length > 200) logBox.removeChild(logBox.firstChild);
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      function getSelectedScanExts() {
+        return Array.from(document.querySelectorAll('.scan-ext-chk:checked')).map((c) => c.value.toLowerCase());
+      }
+
+      async function finalizeFolderScan(foundPaths, skippedErrors, rootName) {
+        isScanningActive = false;
+        if (foundPaths.length > 0) {
+          pushUndo(`폴더 스캔(${rootName}) 반영 전`);
+          const existingSet = new Set(state.scanFiles.map((f) => (typeof f === 'string' ? f : (f.path || '')).toLowerCase()));
+          let newlyAdded = 0;
+          foundPaths.forEach((p) => {
+            if (!existingSet.has(p.toLowerCase())) {
+              state.scanFiles.push(p);
+              newlyAdded++;
+            }
+          });
+          addLog(`폴더 안전 스캔(${rootName}): ${foundPaths.length}건 발견, ${newlyAdded}건 신규 반영 (오류 건너뜀 ${skippedErrors.length}건)`);
+          await createSnapshot(`폴더 스캔 완료 (${rootName}, +${newlyAdded}건)`);
+        } else {
+          addLog(`폴더 안전 스캔(${rootName}): 대상 파일 없음 (오류 건너뜀 ${skippedErrors.length}건)`);
+        }
+        state.scanErrors = skippedErrors;
+        await saveLocalCheckpoint();
+        renderStats();
+
+        $('live-scan-status').textContent = `완료 (${foundPaths.length.toLocaleString()}건)`;
+        $('btn-stop-folder-scan').classList.add('hidden');
+        showToast(`스캔 완료: ${foundPaths.length.toLocaleString()}건 발견 (오류 ${skippedErrors.length}건 자동 건너뜀)`);
+
+        if ($('chk-auto-next-step').checked && foundPaths.length > 0) {
+          switchTab('scan');
+        }
+      }
+
+      $('btn-pick-folder').addEventListener('click', async () => {
+        const targetExts = getSelectedScanExts();
+        if (targetExts.length === 0) {
+          showToast('대상 확장자를 최소 1개 이상 선택하세요.');
+          return;
+        }
+        let inIframe = false;
+        try { inIframe = window.self !== window.top; } catch (e) { inIframe = true; }
+        if (inIframe || typeof window.showDirectoryPicker !== 'function') {
+          appendScanLog('현재 미리보기/브라우저 환경에서는 호환 모드 폴더 선택을 사용합니다.', 'warn');
+          $('input-folder-fallback').click();
+          return;
+        }
+        let rootHandle;
+        try {
+          rootHandle = await window.showDirectoryPicker({ mode: 'read' });
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          appendScanLog(`기본 폴더 선택기 차단됨(${err.message}). 아래 [호환 모드] 버튼을 눌러 폴더를 선택해 주세요.`, 'warn');
+          showToast('기본 폴더 선택기가 차단되었습니다. 옆의 [호환 모드] 버튼을 눌러주세요.');
+          const fbBtn = $('btn-pick-folder-fallback');
+          fbBtn.classList.add('ring-2', 'ring-amber-400');
+          setTimeout(() => fbBtn.classList.remove('ring-2', 'ring-amber-400'), 4000);
+          return;
+        }
+
+        scanStopRequested = false;
+        isScanningActive = true;
+        $('btn-stop-folder-scan').classList.remove('hidden');
+        $('live-scan-log').innerHTML = '';
+        $('live-scan-status').textContent = '스캔 중...';
+        appendScanLog(`안전 스캔 시작: ${rootHandle.name} (500폴더마다 자동 저장 활성)`, 'ok');
+
+        let dirCount = 0;
+        const foundPaths = [];
+        const skippedErrors = [];
+        const queue = [{ handle: rootHandle, path: rootHandle.name }];
+
+        while (queue.length > 0 && !scanStopRequested) {
+          const current = queue.shift();
+          dirCount++;
+          if (dirCount % 100 === 0) {
+            $('live-scan-dirs').textContent = dirCount.toLocaleString();
+            $('live-scan-found').textContent = foundPaths.length.toLocaleString();
+            $('live-scan-skipped').textContent = skippedErrors.length.toLocaleString();
+            if (dirCount % 500 === 0) {
+              appendScanLog(`... ${dirCount.toLocaleString()}개 폴더 탐색 중 (후보 ${foundPaths.length.toLocaleString()}개, 중간 저장 수행)`);
+              const snapshotSet = new Set(state.scanFiles.map((f) => (typeof f === 'string' ? f : (f.path || '')).toLowerCase()));
+              foundPaths.forEach((p) => { if (!snapshotSet.has(p.toLowerCase())) { state.scanFiles.push(p); snapshotSet.add(p.toLowerCase()); } });
+              state.scanErrors = skippedErrors;
+              await saveLocalCheckpoint();
+            }
+            await new Promise((r) => setTimeout(r, 0));
+          }
+
+          try {
+            for await (const entry of current.handle.values()) {
+              if (scanStopRequested) break;
+              const entryName = entry.name || '';
+              const lowerName = entryName.toLowerCase();
+              const fullPath = `${current.path}\\${entryName}`;
+
+              if (entry.kind === 'directory') {
+                if (lowerName.startsWith('$') || lowerName.startsWith('.') || SYSTEM_SKIP_DIRS.has(lowerName)) {
+                  skippedErrors.push({ path: fullPath, reason: '시스템/보호 폴더 자동 제외' });
+                  continue;
+                }
+                queue.push({ handle: entry, path: fullPath });
+              } else if (entry.kind === 'file') {
+                const dotIdx = lowerName.lastIndexOf('.');
+                const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : '';
+                if (targetExts.includes(ext)) {
+                  foundPaths.push(fullPath);
+                }
+              }
+            }
+          } catch (dirErr) {
+            skippedErrors.push({ path: current.path, reason: dirErr ? dirErr.message : '접근 오류' });
+            appendScanLog(`[건너뜀] ${current.path} (${dirErr ? dirErr.message : '접근 불가'})`, 'warn');
+          }
+        }
+
+        $('live-scan-dirs').textContent = dirCount.toLocaleString();
+        $('live-scan-found').textContent = foundPaths.length.toLocaleString();
+        $('live-scan-skipped').textContent = skippedErrors.length.toLocaleString();
+        await finalizeFolderScan(foundPaths, skippedErrors, rootHandle.name);
+      });
+
+      $('btn-stop-folder-scan').addEventListener('click', () => {
+        scanStopRequested = true;
+        appendScanLog('사용자 요청으로 스캔을 중단하고 현재까지 찾은 파일로 다음 단계를 준비합니다.', 'warn');
+      });
+
+      $('btn-pick-folder-fallback').addEventListener('click', () => $('input-folder-fallback').click());
+      $('input-folder-fallback').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (files.length === 0) return;
+        const targetExts = getSelectedScanExts();
+        if (targetExts.length === 0) {
+          showToast('대상 확장자를 최소 1개 이상 선택하세요.');
+          return;
+        }
+        const foundPaths = [];
+        const skippedErrors = [];
+        files.forEach((f) => {
+          const p = f.webkitRelativePath || f.name;
+          const segments = p.split(/[\\/]/).slice(0, -1);
+          const isSystem = segments.some((seg) => {
+            const ls = seg.toLowerCase();
+            return ls.startsWith('$') || ls.startsWith('.') || SYSTEM_SKIP_DIRS.has(ls);
+          });
+          if (isSystem) {
+            skippedErrors.push({ path: p, reason: '시스템/보호 폴더 자동 제외' });
+            return;
+          }
+          const lower = p.toLowerCase();
+          const dotIdx = lower.lastIndexOf('.');
+          const ext = dotIdx >= 0 ? lower.slice(dotIdx) : '';
+          if (targetExts.includes(ext)) foundPaths.push(p);
+        });
+        $('live-scan-dirs').textContent = '-';
+        $('live-scan-found').textContent = foundPaths.length.toLocaleString();
+        $('live-scan-skipped').textContent = skippedErrors.length.toLocaleString();
+        appendScanLog(`호환 모드로 ${foundPaths.length.toLocaleString()}건 추출 완료 (제외 ${skippedErrors.length}건)`, 'ok');
+        await finalizeFolderScan(foundPaths, skippedErrors, '선택 폴더');
+      });
+
+      $('btn-dl-scan-errors').addEventListener('click', () => {
+        downloadJson('DIGI_SYS_스캔오류_건너뛴목록.json', { created_at: nowStr(), total: state.scanErrors.length, skipped: state.scanErrors });
+        showToast(`건너뛴 폴더 목록(${state.scanErrors.length}건) 저장 완료`);
+      });
+
+      $('btn-go-step2-after-scan').addEventListener('click', () => switchTab('scan'));
+      $('btn-go-step4').addEventListener('click', () => switchTab('master'));
+
+      $('btn-save-app-html').addEventListener('click', () => {
+        const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'DIGI_SYS_EssayDB_Studio.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('앱 파일(DIGI_SYS_EssayDB_Studio.html)이 저장되었습니다.');
+      });
+
+      window.addEventListener('beforeunload', (e) => {
+        if (isScanningActive || hasUnsavedChanges) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+      checkLocalCheckpoint();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
