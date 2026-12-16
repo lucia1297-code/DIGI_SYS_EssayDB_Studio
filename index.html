@@ -223,14 +223,22 @@
 
     <!-- Workflow Guide & Linear 1 -> 2 -> 3 -> 4 Stepper -->
     <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 text-slate-700">
-          <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">작업 순서</span>
-          <span id="workflow-hint-text" class="font-medium">1단계에서 JSON 파일을 불러오거나 폴더를 스캔한 뒤, 2→3→4단계 순서로 진행하세요.</span>
+      <div id="next-action-banner" class="rounded-lg border border-indigo-500/40 bg-indigo-950/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex items-center gap-2.5 text-slate-200 min-w-0 flex-1">
+          <span id="next-action-badge" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold shrink-0">지금 할 일</span>
+          <span id="workflow-hint-text" class="font-medium leading-relaxed">1단계에서 [JSON 파일 4개 불러오기] 또는 [E:/D: 폴더 선택]을 눌러 시작하세요.</span>
         </div>
-        <button id="btn-load-sample" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 underline underline-offset-2">
-          샘플 데이터로 순서 체험하기
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-next-action-cta" type="button" class="hidden px-3 py-1.5 rounded-md text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-sm">
+            다음 단계로 이동 →
+          </button>
+          <button id="btn-dismiss-error-guide" type="button" class="hidden px-2 py-1 rounded text-xs text-slate-400 hover:text-white">
+            닫기
+          </button>
+          <button id="btn-load-sample" type="button" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 underline underline-offset-2">
+            샘플 데이터 체험
+          </button>
+        </div>
       </div>
 
       <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -719,42 +727,66 @@
           <input id="input-multi-files" type="file" accept=".json" multiple class="hidden" />
         </div>
 
+        <div id="modal-next-guide" class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 flex items-center justify-between gap-2">
+          <span id="modal-next-guide-text">위 점선 영역에 파일 4개를 끌어다 놓거나, 아래 각 칸에서 파일을 선택하세요.</span>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
             <span class="font-semibold text-slate-800 block mb-1">1. _DIGI_SYS_스캔대상_파일목록.json</span>
-            <span id="slot-status-scan" class="text-slate-500 block mb-2">미로드</span>
-            <input id="file-scan" type="file" accept=".json" class="w-full text-[11px]" />
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <span id="slot-status-scan" class="text-slate-500 font-medium">미로드</span>
+              <span class="px-2.5 py-1 rounded bg-slate-200 text-slate-700 font-semibold text-[11px] shrink-0">파일 선택/교체</span>
+            </div>
+            <input id="file-scan" type="file" accept=".json" class="hidden" />
           </label>
 
           <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
             <span class="font-semibold text-slate-800 block mb-1">2. DIGI_SYS_미분류학교_서술형DB.json</span>
-            <span id="slot-status-unclassified" class="text-slate-500 block mb-2">미로드</span>
-            <input id="file-unclassified" type="file" accept=".json" class="w-full text-[11px]" />
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <span id="slot-status-unclassified" class="text-slate-500 font-medium">미로드</span>
+              <span class="px-2.5 py-1 rounded bg-slate-200 text-slate-700 font-semibold text-[11px] shrink-0">파일 선택/교체</span>
+            </div>
+            <input id="file-unclassified" type="file" accept=".json" class="hidden" />
           </label>
 
           <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
             <span class="font-semibold text-slate-800 block mb-1">3. DIGI_SYS_유형별모의고_서술형DB.json</span>
-            <span id="slot-status-mock" class="text-slate-500 block mb-2">미로드</span>
-            <input id="file-mock" type="file" accept=".json" class="w-full text-[11px]" />
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <span id="slot-status-mock" class="text-slate-500 font-medium">미로드</span>
+              <span class="px-2.5 py-1 rounded bg-slate-200 text-slate-700 font-semibold text-[11px] shrink-0">파일 선택/교체</span>
+            </div>
+            <input id="file-mock" type="file" accept=".json" class="hidden" />
           </label>
 
           <label class="block p-3 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer bg-slate-50">
             <span class="font-semibold text-slate-800 block mb-1">4. DIGI_SYS_전체학교_서술형_마스터DB.json</span>
-            <span id="slot-status-master" class="text-slate-500 block mb-2">미로드</span>
-            <input id="file-master" type="file" accept=".json" class="w-full text-[11px]" />
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <span id="slot-status-master" class="text-slate-500 font-medium">미로드</span>
+              <span class="px-2.5 py-1 rounded bg-slate-200 text-slate-700 font-semibold text-[11px] shrink-0">파일 선택/교체</span>
+            </div>
+            <input id="file-master" type="file" accept=".json" class="hidden" />
           </label>
         </div>
 
         <label class="block p-3 rounded-lg border border-amber-200 bg-amber-50/70 hover:border-amber-400 cursor-pointer text-xs">
-          <span class="font-bold text-amber-900 block mb-1">이전 중단 지점 복원 (체크포인트 .json 불러오기)</span>
-          <span class="text-amber-700 block mb-2">저장해 둔 체크포인트 파일을 불러오면 작업 위치, 분류 상태, 수정 내역이 그대로 복구됩니다.</span>
-          <input id="file-checkpoint" type="file" accept=".json" class="w-full text-[11px]" />
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-amber-900 block mb-0.5">이전 중단 지점 복원 (체크포인트 .json 불러오기)</span>
+              <span class="text-amber-700 block">저장해 둔 체크포인트 파일을 불러오면 작업 위치, 분류 상태, 수정 내역이 그대로 복구됩니다.</span>
+            </div>
+            <span class="px-2.5 py-1 rounded bg-amber-200 text-amber-900 font-semibold text-[11px] shrink-0">체크포인트 선택</span>
+          </div>
+          <input id="file-checkpoint" type="file" accept=".json" class="hidden" />
         </label>
       </div>
 
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-        <button id="btn-modal-done" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
-          작업 화면으로 돌아가기
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-modal-done" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+          1단계 화면으로 돌아가기
+        </button>
+        <button id="btn-modal-go-step2" type="button" class="px-4 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+          불러오기 완료 → 2단계(누락 대조)로 이동 →
         </button>
       </div>
     </div>
@@ -1230,7 +1262,7 @@
               json = JSON.parse(eucText);
               showToast(`${file.name}: EUC-KR(CP949) 인코딩을 자동 복구했습니다.`);
             } catch (eucErr) {
-              showToast(`JSON 파싱 오류 (${file.name}): 파일 형식을 확인해 주세요.`);
+              showToast(`JSON 파싱 오류 (${file.name})`); showErrorGuide(`${file.name} 파일의 JSON 형식을 읽지 못했습니다. 올바른 .json 파일인지 확인 후 다시 선택하세요.`, '파일 다시 선택', () => $('load-modal').classList.remove('hidden'));
               return;
             }
           }
@@ -1254,7 +1286,7 @@
           }
 
           if (!slot) {
-            showToast(`파일 역할을 자동 판별하지 못했습니다: ${name}. 개별 칸에서 선택해 주세요.`);
+            showToast(`역할 자동 판별 실패: ${name}`); showErrorGuide(`${name} 파일이 스캔목록/미분류/모의고/마스터 중 어디인지 자동 판별되지 않았습니다. 해당 칸에서 직접 선택해 주세요.`, '개별 칸 열기', () => $('load-modal').classList.remove('hidden'));
             return;
           }
 
@@ -1293,7 +1325,7 @@
           await createSnapshot(`파일 로드: ${name}`);
           await saveLocalCheckpoint();
           renderAll();
-          showToast(`${name} 불러오기 완료`);
+          showToast(`${name} 불러오기 완료`); updateNextActionGuide();
         };
         reader.readAsArrayBuffer(file);
       }
@@ -1644,16 +1676,145 @@
         }
       }
 
-      const STEP_HINTS = {
-        folder: '1단계: 기존 JSON 파일을 불러오거나 E:/D: 폴더를 스캔하세요. 완료 후 2단계로 이동합니다.',
-        scan: '2단계: 스캔목록과 기존 DB를 대조해 미처리 파일만 골라낸 뒤 3단계(분류 작업)로 보내세요.',
-        classify: '3단계: 왼쪽 목록에서 문항을 선택해 학교·학년·유형을 지정하고 마스터DB로 편입하세요.',
-        master: '4단계: 중복 항목을 정리한 뒤 최종 JSON 파일들을 PC에 저장하세요.'
-      };
+      let activeErrorGuide = null;
+      let activeCtaAction = null;
+
+      function showErrorGuide(message, ctaLabel = '', ctaFn = null) {
+        activeErrorGuide = { message, ctaLabel, ctaFn };
+        updateNextActionGuide();
+      }
+
+      function clearErrorGuide() {
+        activeErrorGuide = null;
+        updateNextActionGuide();
+      }
+
+      function updateModalGuide() {
+        const box = $('modal-next-guide');
+        const txt = $('modal-next-guide-text');
+        const goBtn = $('btn-modal-go-step2');
+        if (!box || !txt || !goBtn) return;
+        const loadedCount = [
+          state.scanFiles.length > 0,
+          state.unclassified.length > 0,
+          state.mockDb.length > 0,
+          state.masterDb.length > 0
+        ].filter(Boolean).length;
+        if (loadedCount === 0) {
+          box.className = 'rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 flex items-center justify-between gap-2';
+          txt.textContent = '위 점선 영역에 파일 4개를 끌어다 놓거나, 아래 각 칸에서 파일을 선택하세요.';
+          goBtn.classList.add('opacity-60');
+        } else if (loadedCount < 4) {
+          box.className = 'rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-800 flex items-center justify-between gap-2 font-medium';
+          txt.textContent = `${loadedCount}개 영역이 로드되었습니다. 나머지 파일을 추가하거나 오른쪽 아래 초록색 버튼을 눌러 2단계로 이동하세요.`;
+          goBtn.classList.remove('opacity-60');
+        } else {
+          box.className = 'rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center justify-between gap-2 font-bold';
+          txt.textContent = '✓ 4개 파일이 모두 준비되었습니다! 오른쪽 아래 초록색 [2단계(누락 대조)로 이동] 버튼을 누르세요.';
+          goBtn.classList.remove('opacity-60');
+        }
+      }
+
+      function updateNextActionGuide() {
+        const banner = $('next-action-banner');
+        const badge = $('next-action-badge');
+        const txt = $('workflow-hint-text');
+        const cta = $('btn-next-action-cta');
+        const dismiss = $('btn-dismiss-error-guide');
+        if (!banner || !badge || !txt || !cta || !dismiss) return;
+
+        if (activeErrorGuide) {
+          banner.className = 'rounded-lg border border-rose-500/60 bg-rose-950/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs';
+          badge.className = 'px-2 py-0.5 rounded bg-rose-600 text-white font-bold shrink-0';
+          badge.textContent = '오류 · 해결 방법';
+          txt.textContent = activeErrorGuide.message;
+          dismiss.classList.remove('hidden');
+          if (activeErrorGuide.ctaLabel && activeErrorGuide.ctaFn) {
+            cta.textContent = activeErrorGuide.ctaLabel;
+            cta.classList.remove('hidden');
+            activeCtaAction = () => {
+              const fn = activeErrorGuide.ctaFn;
+              clearErrorGuide();
+              fn();
+            };
+          } else {
+            cta.classList.add('hidden');
+            activeCtaAction = null;
+          }
+          updateModalGuide();
+          return;
+        }
+
+        dismiss.classList.add('hidden');
+        banner.className = 'rounded-lg border border-indigo-500/40 bg-indigo-950/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs';
+        badge.className = 'px-2 py-0.5 rounded bg-indigo-600 text-white font-bold shrink-0';
+        badge.textContent = '지금 할 일';
+
+        const tab = state.activeTab || 'folder';
+        const hasAnyData = state.scanFiles.length > 0 || state.unclassified.length > 0 || state.masterDb.length > 0 || state.mockDb.length > 0;
+        const pendingCount = state.unclassified.filter((x) => x._status === 'pending').length;
+
+        if (tab === 'folder') {
+          if (!hasAnyData) {
+            txt.textContent = '1단계: 아래 [JSON 파일 4개 불러오기] 또는 [E: / D: 폴더 선택] 버튼을 눌러 데이터를 준비하세요.';
+            cta.classList.add('hidden');
+            activeCtaAction = null;
+          } else {
+            txt.textContent = `파일 준비 완료 (스캔 ${state.scanFiles.length.toLocaleString()}건 · 미분류 ${state.unclassified.length.toLocaleString()}건 · 마스터 ${state.masterDb.length.toLocaleString()}건). 이제 2단계로 이동해 미처리 파일을 확인하세요.`;
+            cta.textContent = '2단계(누락 대조)로 이동 →';
+            cta.classList.remove('hidden');
+            activeCtaAction = () => switchTab('scan');
+          }
+        } else if (tab === 'scan') {
+          const candidates = typeof computeUnprocessedFiles === 'function' ? computeUnprocessedFiles() : [];
+          if (state.scanFiles.length === 0) {
+            txt.textContent = '아직 스캔대상 파일목록이 없습니다. 1단계로 돌아가 JSON을 불러오거나 폴더를 스캔하세요.';
+            cta.textContent = '1단계로 돌아가기';
+            cta.classList.remove('hidden');
+            activeCtaAction = () => switchTab('folder');
+          } else if (candidates.length > 0) {
+            txt.textContent = `2단계: 아직 DB에 없는 미처리 파일 ${candidates.length.toLocaleString()}건이 있습니다. 아래 [미처리 파일 3단계로 보내기]를 누르세요.`;
+            cta.textContent = `미처리 ${candidates.length.toLocaleString()}건 3단계로 보내기 →`;
+            cta.classList.remove('hidden');
+            activeCtaAction = () => $('btn-queue-unprocessed')?.click();
+          } else if (pendingCount > 0) {
+            txt.textContent = `새로 추가할 파일은 없지만, 대기 중인 미분류 문항 ${pendingCount.toLocaleString()}건이 있습니다. 3단계로 이동하세요.`;
+            cta.textContent = '3단계(분류 작업)로 이동 →';
+            cta.classList.remove('hidden');
+            activeCtaAction = () => switchTab('classify');
+          } else {
+            txt.textContent = '모든 스캔 파일이 이미 DB에 반영되어 있습니다. 4단계에서 최종 결과를 확인하고 저장하세요.';
+            cta.textContent = '4단계(최종 분석·저장)로 이동 →';
+            cta.classList.remove('hidden');
+            activeCtaAction = () => switchTab('master');
+          }
+        } else if (tab === 'classify') {
+          if (pendingCount > 0) {
+            txt.textContent = `3단계: 남은 미분류 ${pendingCount.toLocaleString()}건 중 현재 문항의 학교·학년·유형을 확인한 뒤 [마스터DB 편입] 또는 [유형별모의고DB 이동]을 누르세요.`;
+            cta.classList.add('hidden');
+            activeCtaAction = null;
+          } else if (state.unclassified.length === 0) {
+            txt.textContent = '분류할 항목이 없습니다. 1단계에서 파일을 불러오거나 2단계에서 미처리 파일을 추가하세요.';
+            cta.textContent = '2단계(누락 대조)로 이동';
+            cta.classList.remove('hidden');
+            activeCtaAction = () => switchTab('scan');
+          } else {
+            txt.textContent = '✓ 모든 미분류 항목 처리가 끝났습니다! 4단계로 이동해 중복 정리 및 최종 파일 저장을 진행하세요.';
+            cta.textContent = '4단계(최종 분석·저장)로 이동 →';
+            cta.classList.remove('hidden');
+            activeCtaAction = () => switchTab('master');
+          }
+        } else if (tab === 'master') {
+          txt.textContent = '4단계: [중복 자동 정리]로 중복을 확인한 뒤, 아래 저장 버튼([전체학교 마스터DB 저장], [Excel용 CSV 저장] 등)을 눌러 PC에 저장하세요.';
+          cta.classList.add('hidden');
+          activeCtaAction = null;
+        }
+        updateModalGuide();
+      }
 
       function switchTab(tabName) {
         state.activeTab = tabName;
-        $('workflow-hint-text').textContent = STEP_HINTS[tabName] || STEP_HINTS.folder;
+        clearErrorGuide();
         ['folder', 'scan', 'classify', 'master'].forEach((t) => {
           const panel = $(`tab-panel-${t}`);
           const btn = $(`tab-btn-${t}`);
@@ -1676,6 +1837,7 @@
       function renderAll() {
         renderStats();
         switchTab(state.activeTab || 'folder');
+        updateNextActionGuide();
       }
 
       function escapeHtml(str) {
@@ -1767,7 +1929,18 @@
       $('btn-step1-open-json').addEventListener('click', () => $('load-modal').classList.remove('hidden'));
       $('btn-empty-open-modal').addEventListener('click', () => $('load-modal').classList.remove('hidden'));
       $('btn-close-modal').addEventListener('click', () => $('load-modal').classList.add('hidden'));
-      $('btn-modal-done').addEventListener('click', () => $('load-modal').classList.add('hidden'));
+      $('btn-modal-done').addEventListener('click', () => {
+        $('load-modal').classList.add('hidden');
+        updateNextActionGuide();
+      });
+      $('btn-modal-go-step2').addEventListener('click', () => {
+        $('load-modal').classList.add('hidden');
+        switchTab('scan');
+      });
+      $('btn-next-action-cta').addEventListener('click', () => {
+        if (typeof activeCtaAction === 'function') activeCtaAction();
+      });
+      $('btn-dismiss-error-guide').addEventListener('click', () => clearErrorGuide());
 
       $('btn-open-snapshots').addEventListener('click', () => {
         renderSnapshotList();
@@ -1978,7 +2151,7 @@
         addLog(`스캔목록에서 미처리 ${candidates.length}건을 미분류 큐에 추가`);
         await saveLocalCheckpoint();
         renderAll();
-        showToast(`미처리 파일 ${candidates.length}건을 3단계(분류 작업)로 보냈습니다.`);
+        showToast(`미처리 파일 ${candidates.length}건을 3단계(분류 작업)로 보냈습니다.`); updateNextActionGuide();
         switchTab('classify');
       });
 
@@ -2140,7 +2313,7 @@
 
         $('live-scan-status').textContent = `완료 (${foundPaths.length.toLocaleString()}건)`;
         $('btn-stop-folder-scan').classList.add('hidden');
-        showToast(`스캔 완료: ${foundPaths.length.toLocaleString()}건 발견 (오류 ${skippedErrors.length}건 자동 건너뜀)`);
+        showToast(`스캔 완료: ${foundPaths.length.toLocaleString()}건 발견`); if (skippedErrors.length > 0) { showErrorGuide(`시스템 보호 폴더 ${skippedErrors.length}개는 자동으로 건너뛰고 ${foundPaths.length.toLocaleString()}건을 정상 스캔했습니다. 이제 2단계로 이동하세요.`, '2단계(누락 대조)로 이동 →', () => switchTab('scan')); } else { updateNextActionGuide(); }
 
         if ($('chk-auto-next-step').checked && foundPaths.length > 0) {
           switchTab('scan');
@@ -2166,7 +2339,7 @@
         } catch (err) {
           if (err && err.name === 'AbortError') return;
           appendScanLog(`기본 폴더 선택기 차단됨(${err.message}). 아래 [호환 모드] 버튼을 눌러 폴더를 선택해 주세요.`, 'warn');
-          showToast('기본 폴더 선택기가 차단되었습니다. 옆의 [호환 모드] 버튼을 눌러주세요.');
+          showToast('기본 폴더 선택기가 차단되었습니다.'); showErrorGuide('보안 환경에서 기본 폴더 선택기가 차단되었습니다. 오른쪽 [호환 모드 폴더 선택] 버튼을 누르면 바로 스캔할 수 있습니다.', '호환 모드 폴더 선택', () => $('input-folder-fallback').click());
           const fbBtn = $('btn-pick-folder-fallback');
           fbBtn.classList.add('ring-2', 'ring-amber-400');
           setTimeout(() => fbBtn.classList.remove('ring-2', 'ring-amber-400'), 4000);
