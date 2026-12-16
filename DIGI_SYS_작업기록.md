@@ -41,3 +41,8 @@
      - **상시 오류 해결 배너(`showErrorGuide`) 구현:** JSON 파싱 실패, 역할 판별 실패, 폴더 선택기 차단, 스캔 중 시스템 폴더 우회 시 3초 만에 사라지지 않는 전용 해결 배너와 **즉시 실행 해결 버튼**(예: `[호환 모드 폴더 선택]`, `[2단계(누락 대조)로 이동 →]`)을 제공.
      - **불러오기 모달 UX 개선:** 기본 `<input type="file">`의 `"선택된 파일 없음"` 문구를 숨기고 `[파일 선택/교체]` 버튼으로 통일, 모달 상단 준비 상태 배너(`#modal-next-guide`) 및 하단 **`불러오기 완료 → 2단계(누락 대조)로 이동 →`** 버튼(`#btn-modal-go-step2`) 추가.
    - **검증:** `node --check` 통과, 정적 `<button>` `53 / 53`개 이벤트 연결 확인(누락 `0`건), `DIGI_SYS_GitHub_Repo.zip`·`DIGI_SYS_EssayDB_Studio_Setup.zip` 재빌드 완료.
+
+## 4. PC 데스크톱 앱 설치 지원 (2026-12-16 23:01 KST)
+
+- **PWA (브라우저 앱 설치) 적용:** `manifest.webmanifest`, `sw.js`, `icon.svg` 추가 및 상단 헤더 **`[앱 설치]`** 버튼(`#btn-install-pwa`) 구현. Chrome/Edge에서 주소창 또는 버튼 클릭으로 독립 창 앱 설치 가능.
+- **Windows 원클릭 데스크톱 앱 설치기 추가:** `Install_DIGI_SYS_App.bat` + `Launch_DIGI_SYS_App.vbs` 생성. GitHub 최신 버전을 자동 다운로드해 `D:\DIGI_SYS_EssayDB_Studio`에 설치하고 **바탕화면·시작 메뉴 바로가기**를 생성하며, 실행 시 백그라운드 로컬 서버(`127.0.0.1:8765`)와 함께 주소창 없는 독립 앱 창(`--app`)으로 실행.
