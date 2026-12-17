@@ -1,0 +1,15 @@
+{
+  "files": [
+    "index.html",
+    "DIGI_SYS_Local_Server.py",
+    "Launch_DIGI_SYS_App.vbs",
+    "Start_DIGI_SYS_Studio_Local.bat",
+    "Install_DIGI_SYS_App.bat",
+    "manifest.webmanifest",
+    "sw.js",
+    "icon.svg",
+    "DIGI_SYS_JSON_Analyzer.py",
+    "update_manifest.json",
+    "VERSION"
+  ]
+}

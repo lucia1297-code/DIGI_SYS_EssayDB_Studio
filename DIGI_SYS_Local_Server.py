@@ -4,7 +4,11 @@ import shutil
 import json
 import os
 import socketserver
+import subprocess
+import sys
 import threading
+import time
+import urllib.request
 import webbrowser
 from urllib.parse import parse_qs, urlparse
 
@@ -12,6 +16,54 @@ PORT = 8765
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Auto-detect work directory: prefer D:\DIGI_SYS_학교별_서술형DB if exists, else BASE_DIR
+RAW_BASE = "https://raw.githubusercontent.com/lucia1297-code/DIGI_SYS_EssayDB_Studio/main/"
+
+def read_local_version():
+    try:
+        return open(os.path.join(BASE_DIR, "VERSION"), encoding="utf-8").read().strip()
+    except Exception:
+        return "0"
+
+RUNNING_VERSION = read_local_version()
+
+def fetch_remote(name, timeout=8):
+    url = RAW_BASE + name + "?t=" + str(int(time.time()))
+    req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "DIGI-SYS-Studio"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+def version_key(v):
+    return [int(x) if x.isdigit() else 0 for x in str(v).split(".")]
+
+def self_update():
+    """GitHub main 의 최신 파일을 받아 앱 폴더를 덮어쓴다. 이전 파일은 _old_version 에 보관."""
+    manifest = json.loads(fetch_remote("update_manifest.json").decode("utf-8"))
+    names = [os.path.basename(n) for n in manifest.get("files", []) if n]
+    downloaded = {n: fetch_remote(n, timeout=30) for n in names}   # 전부 받은 뒤에만 덮어쓴다
+    old_dir = os.path.join(BASE_DIR, "_old_version")
+    os.makedirs(old_dir, exist_ok=True)
+    for n, data in downloaded.items():
+        dest = os.path.join(BASE_DIR, n)
+        if os.path.isfile(dest):
+            shutil.copy2(dest, os.path.join(old_dir, n))
+        tmp = dest + ".new"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, dest)
+    if "index.html" in downloaded:
+        shutil.copy2(os.path.join(BASE_DIR, "index.html"), os.path.join(BASE_DIR, "DIGI_SYS_EssayDB_Studio.html"))
+    return sorted(downloaded), read_local_version()
+
+def restart_server(httpd):
+    """새 서버 프로세스를 띄우고 현재 서버는 포트를 비운다."""
+    exe = sys.executable
+    if exe.lower().endswith("python.exe") and os.path.isfile(exe[:-10] + "pythonw.exe"):
+        exe = exe[:-10] + "pythonw.exe"
+    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0   # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    subprocess.Popen([exe, os.path.join(BASE_DIR, "DIGI_SYS_Local_Server.py"), "--no-browser", "--wait-port"],
+                     cwd=BASE_DIR, creationflags=flags, close_fds=True)
+    threading.Thread(target=httpd.shutdown, daemon=True).start()
+
 DEFAULT_WORK_DIR = r"D:\DIGI_SYS_학교별_서술형DB"
 WORK_DIR = DEFAULT_WORK_DIR if os.path.isdir(DEFAULT_WORK_DIR) else BASE_DIR
 CHECKPOINT_FILE = os.path.join(WORK_DIR, "DIGI_SYS_checkpoint.json")
@@ -106,6 +158,43 @@ LOCAL_BRIDGE_JS = r"""
       }
     } catch (e) {}
 
+    // GitHub 최신 버전 확인 → 새 버전이 있으면 화면 위쪽에 업데이트 버튼 표시
+    try {
+      const vr = await fetch('/api/version');
+      if (vr.ok) {
+        const v = await vr.json();
+        const tag = document.createElement('div');
+        tag.style.cssText = 'position:fixed;right:10px;bottom:8px;z-index:9999;font:12px sans-serif;opacity:.65;color:#888';
+        tag.textContent = '버전 ' + v.running;
+        document.body.appendChild(tag);
+        if (v.update_available) {
+          const bar = document.createElement('div');
+          bar.id = 'digi-update-bar';
+          bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:10000;background:#065f46;color:#fff;padding:10px 16px;font:600 14px sans-serif;display:flex;gap:12px;align-items:center;justify-content:center';
+          bar.innerHTML = `새 버전이 있습니다 (현재 ${v.running} → 최신 ${v.remote}) <button id="digi-update-btn" style="background:#fbbf24;color:#111;border:0;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer">지금 업데이트</button>`;
+          document.body.appendChild(bar);
+          document.getElementById('digi-update-btn').onclick = async () => {
+            const btn = document.getElementById('digi-update-btn');
+            btn.disabled = true; btn.textContent = '업데이트 중...';
+            try {
+              const ur = await fetch('/api/self_update', { method: 'POST' });
+              const uj = await ur.json();
+              if (!uj.ok) throw new Error(uj.error || '실패');
+              bar.firstChild.textContent = `업데이트 완료 (${uj.version}). 잠시 후 새로 고칩니다... `;
+              for (let i = 0; i < 20; i++) {
+                await new Promise((ok) => setTimeout(ok, 1000));
+                try { const t = await fetch('/api/version', { cache: 'no-store' }); if (t.ok && (await t.json()).running === uj.version) break; } catch (e) {}
+              }
+              location.reload();
+            } catch (e) {
+              btn.disabled = false; btn.textContent = '다시 시도';
+              bar.firstChild.textContent = '업데이트 실패: ' + e.message + ' (인터넷 연결 확인 후 다시 시도) ';
+            }
+          };
+        }
+      }
+    } catch (e) {}
+
     let lastSyncedTime = '';
     setInterval(async () => {
       try {
@@ -170,6 +259,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             })
             return
 
+        if parsed.path == "/api/version":
+            remote, err = None, None
+            try:
+                remote = fetch_remote("VERSION", timeout=5).decode("utf-8").strip()
+            except Exception as e:
+                err = str(e)
+            self.send_json({"running": RUNNING_VERSION, "on_disk": read_local_version(), "remote": remote,
+                            "update_available": bool(remote) and version_key(remote) > version_key(RUNNING_VERSION),
+                            "error": err})
+            return
+
         if parsed.path == "/api/load_work_files":
             # 마지막으로 자동 불러온 시각보다 작업폴더 JSON이 새로우면 다시 불러오게 한다
             stamp_file = os.path.join(WORK_DIR, "_DIGI_SYS_last_autoload.txt")
@@ -223,6 +323,21 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self.send_json({"ok": False, "error": str(e)}, 500)
             return
+        if parsed.path == "/api/self_update":
+            try:
+                files, ver = self_update()
+                self.send_json({"ok": True, "version": ver, "files": files})
+                restart_server(self.server)
+            except Exception as e:
+                self.send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/shutdown":
+            # 런처가 구버전 서버를 끌 때 사용 (127.0.0.1 전용)
+            self.send_json({"ok": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
+
         if parsed.path == "/api/save_work_files":
             # body: {"files": [{"name": "...json|csv", "text": "..."}]} -> WORK_DIR 에 덮어쓰기, 기존본은 _backup\시각 폴더로
             try:
@@ -248,14 +363,28 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         self.send_json({"error": "unknown"}, 404)
 
+def wait_for_free_port(seconds=15):
+    import socket
+    for _ in range(seconds * 4):
+        with socket.socket() as sk:
+            try:
+                sk.bind(("127.0.0.1", PORT)); return
+            except OSError:
+                time.sleep(0.25)
+
 if __name__ == "__main__":
-    print(f"DIGI_SYS EssayDB Studio Local Server (save_work_files 지원)")
+    if "--wait-port" in sys.argv:
+        wait_for_free_port()
+    print(f"DIGI_SYS EssayDB Studio Local Server v{RUNNING_VERSION}")
     print(f"Work folder: {WORK_DIR}")
     print(f"URL: http://127.0.0.1:{PORT}")
     # 다중 접속 서버: 브라우저가 연결을 붙잡고 있어도 다른 요청이 막히지 않는다
     http.server.ThreadingHTTPServer.daemon_threads = True
+    # Windows에서 주소 재사용을 켜면 구버전 서버와 새 서버가 같은 포트를 동시에 잡을 수 있어 끈다
+    http.server.ThreadingHTTPServer.allow_reuse_address = (os.name != "nt")
     with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), StudioHandler) as httpd:
-        threading.Timer(0.8, lambda: webbrowser.open(f"http://127.0.0.1:{PORT}")).start()
+        if "--no-browser" not in sys.argv:
+            threading.Timer(0.8, lambda: webbrowser.open(f"http://127.0.0.1:{PORT}")).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
