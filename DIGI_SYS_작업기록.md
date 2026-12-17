@@ -46,3 +46,10 @@
 
 - **PWA (브라우저 앱 설치) 적용:** `manifest.webmanifest`, `sw.js`, `icon.svg` 추가 및 상단 헤더 **`[앱 설치]`** 버튼(`#btn-install-pwa`) 구현. Chrome/Edge에서 주소창 또는 버튼 클릭으로 독립 창 앱 설치 가능.
 - **Windows 원클릭 데스크톱 앱 설치기 추가:** `Install_DIGI_SYS_App.bat` + `Launch_DIGI_SYS_App.vbs` 생성. GitHub 최신 버전을 자동 다운로드해 `D:\DIGI_SYS_EssayDB_Studio`에 설치하고 **바탕화면·시작 메뉴 바로가기**를 생성하며, 실행 시 백그라운드 로컬 서버(`127.0.0.1:8765`)와 함께 주소창 없는 독립 앱 창(`--app`)으로 실행.
+
+## 2026-12-17 (Claude, 선생님 PC에서 직접 반영)
+- 로컬 서버를 다중 접속(ThreadingHTTPServer)으로 변경: 브라우저가 연결 하나를 붙잡으면 서버 전체가 멈춰 새 화면이 안 뜨던 문제의 원인 수정.
+- `/api/load_work_files` 추가: `D:\DIGI_SYS_학교별_서술형DB`의 4개 JSON이 새로 바뀌면 파일창 없이 자동으로 불러옴.
+- `/api/save_work_files` 추가: 4단계 저장(마스터·미분류·유형별모의고 JSON, Excel CSV)이 다운로드 폴더 대신 작업 폴더에 바로 저장되고, 이전본은 `_backup\시각` 폴더에 보관됨.
+- 페이지에 `Cache-Control: no-store` 적용(구버전 화면 캐시 방지).
+- `tools/DIGI_SYS_build_catalog.py`: 스캔 파일목록(17,229건)의 파일명으로 학교별 시험지 마스터DB를 생성(고유 시험지 5,708건 · 591개교, 중복 6,350건 분리, 비고교 자료 분리).

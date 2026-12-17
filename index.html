@@ -1235,7 +1235,30 @@
         return result;
       }
 
+      // 로컬 서버(127.0.0.1:8765)로 열었으면 다운로드 폴더 대신 작업 폴더에 바로 저장(기존본은 _backup 보관)
+      async function saveToWorkDir(filename, text) {
+        if (!/^https?:$/.test(location.protocol)) return false;
+        try {
+          const r = await fetch('/api/save_work_files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files: [{ name: filename, text }] }) });
+          if (!r.ok) return false;
+          const j = await r.json();
+          if (j.ok && j.saved && j.saved.length) { showToast(`작업 폴더에 저장: ${j.saved[0]}${j.backup_dir ? ' (이전본 백업됨)' : ''}`); return true; }
+        } catch (e) {}
+        return false;
+      }
+      async function downloadText(filename, text, mime) {
+        if (await saveToWorkDir(filename, text)) return;
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
       function downloadJson(filename, dataObj) {
+        const WORK_FILES = ['DIGI_SYS_전체학교_서술형_마스터DB.json', 'DIGI_SYS_미분류학교_서술형DB.json', 'DIGI_SYS_유형별모의고_서술형DB.json'];
+        if (WORK_FILES.includes(filename)) { downloadText(filename, JSON.stringify(dataObj, null, 1), 'application/json;charset=utf-8'); return; }
         const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1248,6 +1271,7 @@
       }
 
       // Encoding-safe JSON file upload (UTF-8 + automatic EUC-KR fallback)
+      window.__digiLoadFile = (f, slot) => handleFileUpload(f, slot);
       function handleFileUpload(file, forcedSlot) {
         const reader = new FileReader();
         reader.onload = async (e) => {
@@ -2197,15 +2221,7 @@
           const st = it._isDupe ? '중복' : (it._isMissing ? '누락' : '정상');
           lines.push([idx + 1, it.school, it.year, it.grade, it.exam, it.type, it.filePath, it.title, st].map(csvCell).join(','));
         });
-        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `DIGI_SYS_${state.masterSource}_분석결과.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadText(`DIGI_SYS_${state.masterSource}_분석결과.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
         showToast(`Excel용 CSV 저장 완료 (${list.length.toLocaleString()}건)`);
       });
       $('btn-dl-issues-json').addEventListener('click', () => {
