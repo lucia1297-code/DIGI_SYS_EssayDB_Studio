@@ -147,11 +147,13 @@ LOCAL_BRIDGE_JS = r"""
       const r = await fetch('/api/load_work_files');
       if (r.ok && typeof window.__digiLoadFile === 'function') {
         const wf = await r.json();
-        if (wf.newer_than_checkpoint) {
+        // 창(브라우저)마다 마지막으로 불러온 파일 시각을 기억해, 파일이 바뀌었으면 다시 불러온다
+        if (String(wf.newest_mtime) !== localStorage.getItem('digi_work_mtime')) {
           for (const f of wf.files) {
             window.__digiLoadFile(new File([f.text], f.name, { type: 'application/json' }));
             await new Promise((ok) => setTimeout(ok, 700));
           }
+          localStorage.setItem('digi_work_mtime', String(wf.newest_mtime));
           const hint = document.getElementById('workflow-hint-text');
           if (hint) hint.textContent = `작업 폴더(${wf.work_dir})의 최신 DB ${wf.files.length}개를 자동으로 불러왔습니다.`;
         }
@@ -296,7 +298,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 with open(stamp_file, "w", encoding="utf-8") as sf:
                     sf.write(str(newest))
             self.send_json({"work_dir": WORK_DIR, "files": files,
-                            "newer_than_checkpoint": newer})
+                            "newer_than_checkpoint": newer, "newest_mtime": newest})
             return
 
         if parsed.path == "/api/load_checkpoint":
