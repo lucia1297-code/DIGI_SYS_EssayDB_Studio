@@ -13,6 +13,9 @@
     "VERSION",
     "app.ico",
     "icon-192.png",
-    "icon-512.png"
+    "icon-512.png",
+    "vendor/tailwind.js",
+    "vendor/chart.umd.min.js",
+    "vendor/lucide.min.js"
   ]
 }

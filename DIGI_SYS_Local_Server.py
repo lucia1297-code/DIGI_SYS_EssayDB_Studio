@@ -38,14 +38,17 @@ def version_key(v):
 def self_update():
     """GitHub main 의 최신 파일을 받아 앱 폴더를 덮어쓴다. 이전 파일은 _old_version 에 보관."""
     manifest = json.loads(fetch_remote("update_manifest.json").decode("utf-8"))
-    names = [os.path.basename(n) for n in manifest.get("files", []) if n]
+    # 하위 폴더(vendor/ 등)는 허용, 앱 폴더 밖(.. 또는 절대경로)은 거부
+    names = [n.replace("\\", "/") for n in manifest.get("files", []) if n]
+    names = [n for n in names if not n.startswith("/") and ":" not in n and ".." not in n.split("/")]
     downloaded = {n: fetch_remote(n, timeout=30) for n in names}   # 전부 받은 뒤에만 덮어쓴다
     old_dir = os.path.join(BASE_DIR, "_old_version")
     os.makedirs(old_dir, exist_ok=True)
     for n, data in downloaded.items():
-        dest = os.path.join(BASE_DIR, n)
+        dest = os.path.join(BASE_DIR, *n.split("/"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
         if os.path.isfile(dest):
-            shutil.copy2(dest, os.path.join(old_dir, n))
+            shutil.copy2(dest, os.path.join(old_dir, n.replace("/", "_")))
         tmp = dest + ".new"
         with open(tmp, "wb") as f:
             f.write(data)
@@ -146,7 +149,7 @@ LOCAL_BRIDGE_JS = r"""
     try {
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;right:12px;bottom:30px;z-index:9998;width:330px;background:#111827;color:#e5e7eb;border:1px solid #10b981;border-radius:12px;padding:12px;font:13px Malgun Gothic,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)';
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700;color:#fbbf24">서술형 추출 진행<span id="ocr-x" style="cursor:pointer;color:#9ca3af">접기</span></div>
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700;color:#fbbf24">서술형 추출 진행 <span id="ocr-mini" style="color:#a7f3d0;font-weight:400"></span><span id="ocr-x" style="cursor:pointer;color:#9ca3af">접기</span></div>
         <div id="ocr-body"><div id="ocr-state" style="margin:6px 0"></div>
         <div style="background:#374151;border-radius:6px;height:10px"><div id="ocr-bar" style="background:#10b981;height:10px;border-radius:6px;width:0"></div></div>
         <div id="ocr-merged" style="margin:6px 0;color:#a7f3d0"></div>
@@ -154,11 +157,17 @@ LOCAL_BRIDGE_JS = r"""
         <button id="ocr-merge" style="background:#10b981;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer">결과 반영</button>
         <a href="/essay_view" target="_blank" style="margin-left:8px;color:#fbbf24;font-weight:700">서술형 문항 보기 ↗</a></div>`;
       document.body.appendChild(box);
-      document.getElementById('ocr-x').onclick = () => { const b = document.getElementById('ocr-body'); const h = b.style.display === 'none'; b.style.display = h ? '' : 'none'; document.getElementById('ocr-x').textContent = h ? '접기' : '펼치기'; };
+      const fold = (hide) => { document.getElementById('ocr-body').style.display = hide ? 'none' : ''; document.getElementById('ocr-x').textContent = hide ? '펼치기' : '접기'; box.style.width = hide ? 'auto' : '330px'; localStorage.setItem('digi_ocr_fold', hide ? '1' : '0'); };
+      document.getElementById('ocr-x').onclick = () => fold(document.getElementById('ocr-body').style.display !== 'none');
+      fold(localStorage.getItem('digi_ocr_fold') === '1');
       const refresh = async () => {
         try {
           const s = await (await fetch('/api/ocr_status', { cache: 'no-store' })).json();
+          // 서버가 새 버전으로 바뀌었으면 화면도 새 버전으로 다시 연다
+          if (window.__digiVer && s.version !== window.__digiVer) { location.reload(); return; }
+          window.__digiVer = s.version;
           document.getElementById('ocr-state').textContent = `${s.running ? '● 작업 중' : '○ 멈춤'} · 읽은 시험지 ${s.read.toLocaleString()} / ${s.total.toLocaleString()}건`;
+          document.getElementById('ocr-mini').textContent = `${s.read.toLocaleString()}/${s.total.toLocaleString()}`;
           document.getElementById('ocr-bar').style.width = (100 * s.read / s.total).toFixed(1) + '%';
           const m = s.merged || {};
           document.getElementById('ocr-merged').textContent = m.descriptive_items_extracted ? `앱 반영: 서술형 ${Number(m.descriptive_items_extracted).toLocaleString()}문항 (${m.ocr_merged_at || ''})` : '';
@@ -318,7 +327,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if m: summary[k] = m.group(1)
             except Exception:
                 pass
-            self.send_json({"read": done, "total": 5708, "running": running, "recent": recent, "merged": summary})
+            self.send_json({"version": RUNNING_VERSION, "read": done, "total": 5708, "running": running, "recent": recent, "merged": summary})
             return
 
         if parsed.path == "/essay_view":

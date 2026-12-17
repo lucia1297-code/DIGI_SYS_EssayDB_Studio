@@ -6,9 +6,9 @@
   <title>DIGI_SYS EssayDB Studio · 서술형 DB 통합 작업기</title>
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="vendor/tailwind.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/lucide.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     .hidden { display: none !important; }
@@ -1802,7 +1802,7 @@
             txt.textContent = `2단계: 아직 DB에 없는 미처리 파일 ${candidates.length.toLocaleString()}건이 있습니다. 아래 [미처리 파일 3단계로 보내기]를 누르세요.`;
             cta.textContent = `미처리 ${candidates.length.toLocaleString()}건 3단계로 보내기 →`;
             cta.classList.remove('hidden');
-            activeCtaAction = () => $('btn-queue-unprocessed')?.click();
+            activeCtaAction = () => $('btn-add-filtered-to-queue')?.click();
           } else if (pendingCount > 0) {
             txt.textContent = `새로 추가할 파일은 없지만, 대기 중인 미분류 문항 ${pendingCount.toLocaleString()}건이 있습니다. 3단계로 이동하세요.`;
             cta.textContent = '3단계(분류 작업)로 이동 →';
