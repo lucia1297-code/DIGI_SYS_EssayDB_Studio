@@ -896,8 +896,10 @@
       }
 
       // IndexedDB Wrapper (High-capacity persistence)
+      let _idbConn = null;
       function openIdb() {
-        return new Promise((resolve, reject) => {
+        if (_idbConn) return _idbConn;
+        return (_idbConn = new Promise((resolve, reject) => {
           if (!window.indexedDB) return reject(new Error('IndexedDB unsupported'));
           const req = indexedDB.open(IDB_NAME, 1);
           req.onupgradeneeded = (e) => {
@@ -907,8 +909,8 @@
             }
           };
           req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
+          req.onerror = () => { _idbConn = null; reject(req.error); };
+        }));
       }
 
       async function idbSet(key, val) {
@@ -941,12 +943,28 @@
         });
       }
 
-      async function saveLocalCheckpoint() {
+      let _saveTimer = null, _saveWaiters = [];
+      function saveLocalCheckpoint() {
+        // 연속 동작은 1.2초 뒤 한 번만 저장
+        return new Promise((resolve) => {
+          _saveWaiters.push(resolve);
+          clearTimeout(_saveTimer);
+          _saveTimer = setTimeout(async () => {
+            _saveTimer = null;
+            const ws = _saveWaiters; _saveWaiters = [];
+            try { await saveLocalCheckpointNow(); } finally { ws.forEach((w) => w()); }
+          }, 1200);
+        });
+      }
+      window.addEventListener('pagehide', () => { if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; saveLocalCheckpointNow(); } });
+
+      async function saveLocalCheckpointNow() {
         state.lastSavedAt = nowStr();
         hasUnsavedChanges = false;
         const snapshotData = cloneStateSnapshot();
         try {
           await idbSet('latest_state', snapshotData);
+          await idbSet('latest_saved_at', state.lastSavedAt);
           $('autosave-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
           $('autosave-text').textContent = `IndexedDB 저장 (${state.lastSavedAt.slice(11, 16)})`;
         } catch (err) {
@@ -980,14 +998,14 @@
           data: cloneStateSnapshot()
         };
         snapshots.unshift(snap);
-        if (snapshots.length > 15) snapshots.length = 15;
+        if (snapshots.length > 3) snapshots.length = 3;
         await saveSnapshotsToStorage();
         renderSnapshotList();
       }
 
       function pushUndo(actionLabel) {
         undoStack.push({ label: actionLabel, data: cloneStateSnapshot() });
-        if (undoStack.length > 20) undoStack.shift();
+        if (undoStack.length > 5) undoStack.shift();
         $('btn-undo').disabled = undoStack.length === 0;
       }
 
@@ -1037,7 +1055,8 @@
         try {
           const savedSnaps = await idbGet('snapshots');
           if (Array.isArray(savedSnaps)) {
-            snapshots = savedSnaps;
+            snapshots = savedSnaps.slice(0, 3);
+            if (savedSnaps.length > 3) idbSet('snapshots', snapshots);  // 예전 버전이 쌓아 둔 큰 시점 복구본 정리
             $('snapshot-count-badge').textContent = String(snapshots.length);
           }
         } catch (e) {}
@@ -1126,7 +1145,7 @@
         const title = obj.title || obj.filename || obj.name || obj.question_id || (filePath ? getBaseName(filePath) : `항목 #${idx + 1}`);
         return {
           _uid: obj._uid || ('uid_' + idx + '_' + Math.random().toString(36).slice(2, 7)),
-          _status: obj._status || 'pending',
+          _status: obj._status || (obj.duplicate_of ? 'skip' : 'pending'),
           _memo: obj._memo || obj.memo || '',
           school: obj.school || obj.학교 || obj.학교명 || '',
           grade: obj.grade || obj.학년 || '',
@@ -1191,22 +1210,11 @@
         Object.keys(state).forEach((k) => {
           if (saved[k] !== undefined) state[k] = saved[k];
         });
-        if (state.scanFiles.length > 0) {
-          $('slot-status-scan').textContent = `복원됨 (${state.scanFiles.length.toLocaleString()}건)`;
-          $('slot-status-scan').className = 'text-emerald-600 font-semibold block mb-2';
-        }
-        if (state.unclassified.length > 0) {
-          $('slot-status-unclassified').textContent = `복원됨 (${state.unclassified.length.toLocaleString()}건)`;
-          $('slot-status-unclassified').className = 'text-emerald-600 font-semibold block mb-2';
-        }
-        if (state.mockDb.length > 0) {
-          $('slot-status-mock').textContent = `복원됨 (${state.mockDb.length.toLocaleString()}건)`;
-          $('slot-status-mock').className = 'text-emerald-600 font-semibold block mb-2';
-        }
-        if (state.masterDb.length > 0) {
-          $('slot-status-master').textContent = `복원됨 (${state.masterDb.length.toLocaleString()}건)`;
-          $('slot-status-master').className = 'text-emerald-600 font-semibold block mb-2';
-        }
+        [['scan', state.scanFiles], ['unclassified', state.unclassified], ['mock', state.mockDb], ['master', state.masterDb]].forEach(([k, arr]) => {
+          const el = $('slot-status-' + k);
+          el.textContent = arr.length > 0 ? `복원됨 (${arr.length.toLocaleString()}건)` : '미로드';
+          el.className = arr.length > 0 ? 'text-emerald-600 font-semibold block mb-2' : 'text-slate-500 font-medium';
+        });
         renderAll();
         return true;
       }
@@ -1241,7 +1249,7 @@
       async function saveToWorkDir(filename, text) {
         if (!/^https?:$/.test(location.protocol)) return false;
         try {
-          const r = await fetch('/api/save_work_files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files: [{ name: filename, text }] }) });
+          const r = await fetch('/api/save_work_files', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DIGI': '1' }, body: JSON.stringify({ files: [{ name: filename, text }] }) });
           if (!r.ok) return false;
           const j = await r.json();
           if (j.ok && j.saved && j.saved.length) { showToast(`작업 폴더에 저장: ${j.saved[0]}${j.backup_dir ? ' (이전본 백업됨)' : ''}`); return true; }
@@ -1273,10 +1281,32 @@
       }
 
       // Encoding-safe JSON file upload (UTF-8 + automatic EUC-KR fallback)
-      window.__digiLoadFile = (f, slot) => handleFileUpload(f, slot);
-      function handleFileUpload(file, forcedSlot) {
+      window.__digiLoadFile = (f, slot, opts) => handleFileUpload(f, slot, opts);
+      // 작업 폴더 DB를 새로 불러온 뒤, 저장해 둔 분류 진행(상태·입력값·위치)만 다시 입힌다
+      window.__digiApplyProgress = (cp) => {
+        if (!cp || !Array.isArray(cp.unclassified)) return 0;
+        const inDb = new Set(state.masterDb.concat(state.mockDb).map((x) => normPath(x.filePath)));
+        const saved = new Map();
+        cp.unclassified.forEach((x) => { if (x && x._status && x._status !== 'pending') saved.set(normPath(x.filePath), x); });
+        let n = 0;
+        state.unclassified.forEach((it) => {
+          const s = saved.get(normPath(it.filePath));
+          if (!s) return;
+          if (s._status === 'done' && !inDb.has(normPath(it.filePath))) return;  // 저장 안 된 편입은 다시 대기
+          ['_status', '_memo', 'school', 'grade', 'year', 'exam', 'type'].forEach((k) => { if (s[k] !== undefined && s[k] !== '') it[k] = s[k]; });
+          n++;
+        });
+        if (Number.isInteger(cp.cursorIndex)) state.cursorIndex = Math.max(0, Math.min(cp.cursorIndex, state.unclassified.length - 1));
+        localStorage.setItem('digi_master_count', String(state.masterDb.length));
+        renderAll();
+        return n;
+      };
+      function handleFileUpload(file, forcedSlot, opts = {}) {
+        return new Promise((resolveLoad) => {
         const reader = new FileReader();
+        reader.onerror = () => resolveLoad();
         reader.onload = async (e) => {
+          try {
           let json = null;
           const buf = e.target.result;
           try {
@@ -1316,7 +1346,7 @@
             return;
           }
 
-          pushUndo(`${name} 로드 전`);
+          if (!opts.silent) pushUndo(`${name} 로드 전`);
           if (slot === 'scan') {
             const filesArr = Array.isArray(json) ? json : (Array.isArray(json.files) ? json.files : []);
             state.scanFiles = filesArr;
@@ -1348,21 +1378,30 @@
             addLog(`전체학교 마스터 DB 로드 (${parsed.items.length.toLocaleString()}건)`);
           }
 
-          await createSnapshot(`파일 로드: ${name}`);
-          await saveLocalCheckpoint();
+          if (!opts.silent) await createSnapshot(`파일 로드: ${name}`);
+          saveLocalCheckpoint();
           renderAll();
           showToast(`${name} 불러오기 완료`); updateNextActionGuide();
+          } finally { resolveLoad(); }
         };
         reader.readAsArrayBuffer(file);
+        });
       }
 
+      function normPath(p) { return String(p || '').replace(/[\\/]+/g, '\\').toLowerCase(); }
+      function isProcessedPath(set, p) { return set.has(normPath(p)) || set.has(getBaseName(p).toLowerCase()); }
+      function computeUnprocessedFiles() {
+        const set = buildProcessedPathSet();
+        return state.scanFiles.map((f) => typeof f === 'string' ? f : (f.path || f.file || '')).filter((p) => p && !isProcessedPath(set, p));
+      }
       function buildProcessedPathSet() {
         const set = new Set();
         const addItem = (it) => {
           if (it.filePath) {
-            set.add(it.filePath.toLowerCase());
+            set.add(normPath(it.filePath));
             set.add(getBaseName(it.filePath).toLowerCase());
           }
+          ((it.rawObj && it.rawObj.duplicate_paths) || []).forEach((d) => { set.add(normPath(d)); set.add(getBaseName(d).toLowerCase()); });
           if (it.title) set.add(it.title.toLowerCase());
         };
         state.masterDb.forEach(addItem);
@@ -1376,7 +1415,7 @@
         let scanUnprocessed = 0;
         state.scanFiles.forEach((f) => {
           const p = typeof f === 'string' ? f : (f.path || f.file || '');
-          if (!processedSet.has(p.toLowerCase()) && !processedSet.has(getBaseName(p).toLowerCase())) {
+          if (!isProcessedPath(processedSet, p)) {
             scanUnprocessed++;
           }
         });
@@ -2157,7 +2196,7 @@
         state.scanFiles.forEach((f) => {
           const p = typeof f === 'string' ? f : (f.path || f.file || '');
           const ext = getExt(p) || '기타';
-          const isProc = processedSet.has(p.toLowerCase()) || processedSet.has(getBaseName(p).toLowerCase());
+          const isProc = isProcessedPath(processedSet, p);
           if (isProc) return;
           if (state.scanExtFilter !== 'all' && ext !== state.scanExtFilter) return;
           if (q && !p.toLowerCase().includes(q)) return;
@@ -2188,7 +2227,7 @@
         state.scanFiles.forEach((f) => {
           const p = typeof f === 'string' ? f : (f.path || f.file || '');
           const ext = getExt(p) || '기타';
-          const isProc = processedSet.has(p.toLowerCase()) || processedSet.has(getBaseName(p).toLowerCase());
+          const isProc = isProcessedPath(processedSet, p);
           if (isProc) return;
           if (state.scanExtFilter !== 'all' && ext !== state.scanExtFilter) return;
           if (q && !p.toLowerCase().includes(q)) return;
@@ -2272,11 +2311,15 @@
       $('btn-dl-checkpoint-2').addEventListener('click', exportCheckpointFile);
 
       $('btn-dl-master').addEventListener('click', () => {
+        if (state.masterDb.length === 0) { showToast('마스터DB가 비어 있어 저장하지 않았습니다.'); return; }
+        const onDisk = Number(localStorage.getItem('digi_master_count') || 0);
+        if (onDisk && state.masterDb.length < onDisk * 0.99 &&
+            !confirm(`저장하면 마스터DB가 ${onDisk.toLocaleString()}건 → ${state.masterDb.length.toLocaleString()}건으로 줄어듭니다. 계속할까요?`)) return;
         downloadJson('DIGI_SYS_전체학교_서술형_마스터DB.json', serializeItemsForExport(state.masterDb, state.masterMeta));
         showToast('전체학교 마스터DB 다운로드 완료');
       });
       $('btn-dl-unclassified').addEventListener('click', () => {
-        const remaining = state.unclassified.filter((x) => x._status === 'pending' || x._status === 'hold');
+        const remaining = state.unclassified.filter((x) => x._status !== 'done');  // '제외'도 남겨야 다음에 다시 안 뜸
         downloadJson('DIGI_SYS_미분류학교_서술형DB.json', serializeItemsForExport(remaining, state.unclassifiedMeta));
         showToast(`미분류학교 DB(${remaining.length}건) 다운로드 완료`);
       });
