@@ -55,15 +55,40 @@ def category(path, name):
     if re.search(r"중간|기말", name) and GEN.search(name): return "고교내신(파일명 형식 다름)"
     return "기타"
 
-exams = {}            # key -> record
-others = []
-size_cache = {}
+import unicodedata
+PROV = [("서울", "서울"), ("부산", "부산"), ("대구", "대구"), ("인천", "인천"), ("광주", "광주"), ("대전", "대전"),
+        ("울산", "울산"), ("세종", "세종"), ("경기", "경기"), ("강원", "강원"), ("충북", "충북"), ("충청북", "충북"),
+        ("충남", "충남"), ("충청남", "충남"), ("전북", "전북"), ("전라북", "전북"), ("전남", "전남"), ("전라남", "전남"),
+        ("경북", "경북"), ("경상북", "경북"), ("경남", "경남"), ("경상남", "경남"), ("제주", "제주")]
+def prov(region):
+    r = (region or "").strip()
+    for k, v in PROV:
+        if r.startswith(k): return v
+    return ""
+def subj_key(s):
+    s = re.sub(r"\s+", "", unicodedata.normalize("NFKC", s or ""))
+    return re.sub(r"(?<=[가-힣])2$", "II", re.sub(r"(?<=[가-힣])1$", "I", s))
+
+# 1차: 학교 이름별로 나온 지역(도)을 모은다 → 지역 없는 파일은 그 학교 지역이 하나뿐일 때만 그 지역으로 본다
+parsed = []
+school_provs = collections.defaultdict(set)
 for p in files:
     name = os.path.basename(p)
     info = parse(name)
     if info and not re.search(r"공무원|편입", p):
-        key = (info["school"], info["year"], info["grade"], info["semester"], info["term"],
-               info["track"], re.sub(r"\s+", "", info["subject"]))
+        if prov(info["region"]): school_provs[info["school"]].add(prov(info["region"]))
+    parsed.append((p, name, info))
+
+exams = {}            # key -> record
+others = []
+for p, name, info in parsed:
+    if info and not re.search(r"공무원|편입", p):
+        pv = prov(info["region"])
+        if not pv and len(school_provs[info["school"]]) == 1:
+            pv = next(iter(school_provs[info["school"]]))
+        info["province"] = pv
+        key = (info["school"], pv, info["year"], info["grade"], info["semester"], info["term"],
+               info["track"] or "공통", subj_key(info["subject"]))
         rec = exams.get(key)
         if rec is None:
             rec = dict(info, exam_id="", file_name=name, file_path=p, ext=os.path.splitext(name)[1].lower(),
@@ -86,9 +111,24 @@ for o in others:
     o["duplicate_of"] = seen.get(k, "")
     seen.setdefault(k, o["file_path"])
 
-ex_list = sorted(exams.values(), key=lambda r: (r["school"], r["year"], r["grade"], r["semester"], r["term"] == "기말", r["subject"]))
-for i, r in enumerate(ex_list, 1):
-    r["exam_id"] = "HS-%05d" % i
+ex_list = sorted(exams.values(), key=lambda r: (r["school"], r.get("province", ""), r["year"], r["grade"], r["semester"], r["term"] == "기말", r["subject"]))
+# 시험ID 유지: 예전 목록에서 같은 대표 파일을 쓰던 시험지는 그 번호를 그대로 쓴다 (문자인식 결과가 번호로 저장되어 있음)
+old_ids = {}
+try:
+    for r in load("DIGI_SYS_전체학교_서술형_마스터DB.json").get("items", []):
+        old_ids[os.path.normcase(r["file_path"])] = r["exam_id"]
+except Exception:
+    pass
+used = set()
+for r in ex_list:
+    oid = old_ids.get(os.path.normcase(r["file_path"]))
+    if oid and oid not in used:
+        r["exam_id"] = oid; used.add(oid)
+next_no = max([int(i[3:]) for i in used] + [0]) + 1
+for r in ex_list:
+    if not r["exam_id"]:
+        r["exam_id"] = "HS-%05d" % next_no; next_no += 1
+for r in ex_list:
     r["duplicate_count"] = len(r["duplicate_paths"])
     try:
         a = os.path.getsize(r["file_path"])
@@ -99,8 +139,10 @@ for i, r in enumerate(ex_list, 1):
     r["descriptive_items"] = []
 
 schools = collections.OrderedDict()
+multi = {k for k, v in school_provs.items() if len(v) > 1}
 for r in ex_list:
-    s = schools.setdefault(r["school"], dict(school_name=r["school"], region=r["region"], exam_count=0, years=set(), exams=[]))
+    skey = r["school"] + (" (%s)" % r["province"] if r["school"] in multi and r["province"] else "")
+    s = schools.setdefault(skey, dict(school_name=r["school"], region=r["region"], exam_count=0, years=set(), exams=[]))
     s["exam_count"] += 1
     if not s["region"]: s["region"] = r["region"]
     s["years"].add(r["year"])
@@ -125,8 +167,8 @@ for it in old_items:
 # ---------- 백업 ----------
 bdir = os.path.join(BASE, "_backup", STAMP)
 os.makedirs(bdir, exist_ok=True)
-for fn in os.listdir(BASE):
-    if fn.endswith(".json") or fn.endswith(".csv"):
+for fn in os.listdir(BASE):  # 큰 체크포인트·스캔 목록은 백업 생략 (원본은 그대로 남음)
+    if (fn.endswith(".json") or fn.endswith(".csv")) and "checkpoint" not in fn and "스캔대상" not in fn:
         shutil.copy2(os.path.join(BASE, fn), bdir)
 
 cat_counts = collections.Counter(o["category"] for o in others)
@@ -152,8 +194,10 @@ school_index = {k: dict(school_name=v["school_name"], region=v["region"], exam_c
                         years=v["years"], exam_ids=[e["exam_id"] for e in v["exams"]]) for k, v in schools.items()}
 master = dict(schema_version="DIGI-SYS-V5.0", summary=summary, schools=school_index, items=ex_list)
 def dump(name, obj):
-    with open(os.path.join(BASE, name), "w", encoding="utf-8") as f:
+    dest = os.path.join(BASE, name); tmp = dest + ".build.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, dest)
 
 dump("DIGI_SYS_전체학교_서술형_마스터DB.json", master)
 dump("DIGI_SYS_미분류학교_서술형DB.json", dict(schema_version="DIGI-SYS-V5.0", generated_at=summary["generated_at"],
