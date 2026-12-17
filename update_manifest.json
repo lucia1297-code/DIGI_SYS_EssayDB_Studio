@@ -10,6 +10,9 @@
     "icon.svg",
     "DIGI_SYS_JSON_Analyzer.py",
     "update_manifest.json",
-    "VERSION"
+    "VERSION",
+    "app.ico",
+    "icon-192.png",
+    "icon-512.png"
   ]
 }
