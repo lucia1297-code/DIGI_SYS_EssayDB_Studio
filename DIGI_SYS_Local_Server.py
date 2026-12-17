@@ -197,6 +197,38 @@ LOCAL_BRIDGE_JS = r"""
       }
     } catch (e) {}
 
+    // 서술형 추출(문자인식) 진행 창: 오른쪽 아래, 10초마다 새로 고침
+    try {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;right:12px;bottom:30px;z-index:9998;width:330px;background:#111827;color:#e5e7eb;border:1px solid #10b981;border-radius:12px;padding:12px;font:13px Malgun Gothic,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700;color:#fbbf24">서술형 추출 진행<span id="ocr-x" style="cursor:pointer;color:#9ca3af">접기</span></div>
+        <div id="ocr-body"><div id="ocr-state" style="margin:6px 0"></div>
+        <div style="background:#374151;border-radius:6px;height:10px"><div id="ocr-bar" style="background:#10b981;height:10px;border-radius:6px;width:0"></div></div>
+        <div id="ocr-merged" style="margin:6px 0;color:#a7f3d0"></div>
+        <pre id="ocr-recent" style="font-size:11px;color:#9ca3af;white-space:pre-wrap;margin:4px 0;max-height:90px;overflow:auto"></pre>
+        <button id="ocr-merge" style="background:#10b981;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer">결과 반영</button>
+        <a href="/essay_view" target="_blank" style="margin-left:8px;color:#fbbf24;font-weight:700">서술형 문항 보기 ↗</a></div>`;
+      document.body.appendChild(box);
+      document.getElementById('ocr-x').onclick = () => { const b = document.getElementById('ocr-body'); const h = b.style.display === 'none'; b.style.display = h ? '' : 'none'; document.getElementById('ocr-x').textContent = h ? '접기' : '펼치기'; };
+      const refresh = async () => {
+        try {
+          const s = await (await fetch('/api/ocr_status', { cache: 'no-store' })).json();
+          document.getElementById('ocr-state').textContent = `${s.running ? '● 작업 중' : '○ 멈춤'} · 읽은 시험지 ${s.read.toLocaleString()} / ${s.total.toLocaleString()}건`;
+          document.getElementById('ocr-bar').style.width = (100 * s.read / s.total).toFixed(1) + '%';
+          const m = s.merged || {};
+          document.getElementById('ocr-merged').textContent = m.descriptive_items_extracted ? `앱 반영: 서술형 ${Number(m.descriptive_items_extracted).toLocaleString()}문항 (${m.ocr_merged_at || ''})` : '';
+          document.getElementById('ocr-recent').textContent = (s.recent || []).join('\n');
+        } catch (e) {}
+      };
+      document.getElementById('ocr-merge').onclick = async () => {
+        const b = document.getElementById('ocr-merge'); b.disabled = true; b.textContent = '반영 중...';
+        try { const r = await (await fetch('/api/ocr_merge', { method: 'POST' })).json(); b.textContent = r.ok ? '반영 완료 → 새로 고침' : '실패'; if (r.ok) setTimeout(() => location.reload(), 800); }
+        catch (e) { b.textContent = '실패'; }
+        setTimeout(() => { b.disabled = false; b.textContent = '결과 반영'; }, 4000);
+      };
+      refresh(); setInterval(refresh, 10000);
+    } catch (e) {}
+
     let lastSyncedTime = '';
     setInterval(async () => {
       try {
@@ -259,6 +291,63 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "has_checkpoint": os.path.isfile(CHECKPOINT_FILE),
                 "found_files": found_files
             })
+            return
+
+        if parsed.path == "/api/ocr_status":
+            ocr_dir = os.path.join(WORK_DIR, "_ocr")
+            done = len([f for f in os.listdir(ocr_dir) if f.startswith("HS-") and f.endswith(".json")]) if os.path.isdir(ocr_dir) else 0
+            recent = []
+            for w in ("_worker0.log", "_worker1.log"):
+                lp = os.path.join(ocr_dir, w)
+                if os.path.isfile(lp):
+                    recent += open(lp, encoding="utf-8", errors="replace").read().splitlines()[-4:]
+            # 작업 기록이 3분 안에 바뀌었으면 작업 중으로 본다 (스캔 1건이 1분 넘게 걸리기도 함)
+            logs = [os.path.join(ocr_dir, w) for w in ("_worker0.log", "_worker1.log") if os.path.isfile(os.path.join(ocr_dir, w))]
+            running = any(time.time() - os.path.getmtime(l) < 180 for l in logs)
+            summary = {}
+            try:
+                with open(os.path.join(WORK_DIR, TARGET_JSONS["master"]), encoding="utf-8") as mf:
+                    head = mf.read(4000)
+                import re as _re
+                for k in ("hs_unique_exams", "ocr_done_exams", "ocr_exams_with_descriptive", "descriptive_items_extracted", "ocr_merged_at"):
+                    m = _re.search(r'"%s":\s*"?([^",\n]+)' % k, head)
+                    if m: summary[k] = m.group(1)
+            except Exception:
+                pass
+            self.send_json({"read": done, "total": 5708, "running": running, "recent": recent, "merged": summary})
+            return
+
+        if parsed.path == "/essay_view":
+            master = read_json_auto(os.path.join(WORK_DIR, TARGET_JSONS["master"])) or {}
+            import html as _h
+            rows = []
+            for r in master.get("items", []):
+                for it in r.get("descriptive_items", []):
+                    rows.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s %s</td><td>%s</td><td>%s쪽</td><td class=t>%s</td><td><a href='/open_pdf?id=%s' target=_blank>원본</a></td></tr>" % tuple(
+                        _h.escape(str(x)) for x in (r["school"], r["year"], r["grade"], r["semester"], r["term"], r["subject"], it["page"], it["text"][:600], r["exam_id"])))
+            page = """<!doctype html><meta charset=utf-8><title>서술형 문항 보기</title>
+<style>body{font:14px 'Malgun Gothic',sans-serif;margin:16px;background:#0f1115;color:#e5e7eb}input{padding:8px;width:340px;border-radius:8px;border:1px solid #444;background:#1a1d24;color:#fff}
+table{border-collapse:collapse;width:100%%;margin-top:10px}td,th{border-bottom:1px solid #2a2e37;padding:6px;vertical-align:top}th{position:sticky;top:0;background:#1a1d24;text-align:left}
+td.t{font-size:12px;color:#cbd5e1;max-width:700px}a{color:#fbbf24}</style>
+<h2>서술형 문항 (%d문항, OCR 초벌 · 검수 필요)</h2>
+<input id=q placeholder="학교·연도·학년 검색 (예: 배재 2019 고2)" oninput="f()"> <span id=n></span>
+<table><thead><tr><th>학교</th><th>연도</th><th>학년</th><th>고사</th><th>과목</th><th>쪽</th><th>문항(OCR)</th><th></th></tr></thead><tbody id=b>%s</tbody></table>
+<script>const R=[...document.querySelectorAll('#b tr')];function f(){const w=q.value.trim().split(/ +/).filter(Boolean);let c=0;R.forEach(r=>{const ok=w.every(x=>r.textContent.includes(x));r.style.display=ok?'':'none';if(ok)c++});n.textContent=c+'문항'}f()</script>""" % (len(rows), "".join(rows))
+            data = page.encode("utf-8")
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+            return
+
+        if parsed.path == "/open_pdf":
+            # 시험지 원본 PDF를 기본 프로그램으로 연다 (마스터DB에 있는 경로만)
+            eid = parse_qs(parsed.query).get("id", [""])[0]
+            master = read_json_auto(os.path.join(WORK_DIR, TARGET_JSONS["master"])) or {}
+            path = next((r["file_path"] for r in master.get("items", []) if r.get("exam_id") == eid), None)
+            if path and os.path.isfile(path):
+                os.startfile(path)
+                self.send_json({"ok": True, "opened": path})
+            else:
+                self.send_json({"ok": False, "error": "원본 파일 없음 (E: 드라이브 연결 확인)"}, 404)
             return
 
         if parsed.path == "/api/version":
@@ -325,6 +414,16 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self.send_json({"ok": False, "error": str(e)}, 500)
             return
+        if parsed.path == "/api/ocr_merge":
+            try:
+                r = subprocess.run([sys.executable.replace("pythonw.exe", "python.exe"), os.path.join(WORK_DIR, "DIGI_SYS_ocr_merge.py")],
+                                   capture_output=True, text=True, encoding="utf-8", timeout=600,
+                                   env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=0x08000000 if os.name == "nt" else 0)
+                self.send_json({"ok": r.returncode == 0, "out": (r.stdout or r.stderr)[-800:]})
+            except Exception as e:
+                self.send_json({"ok": False, "error": str(e)}, 500)
+            return
+
         if parsed.path == "/api/self_update":
             try:
                 files, ver = self_update()
