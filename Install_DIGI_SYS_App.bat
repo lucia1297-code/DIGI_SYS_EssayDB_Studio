@@ -16,7 +16,7 @@ set "RAW_BASE=https://raw.githubusercontent.com/lucia1297-code/DIGI_SYS_EssayDB_
 echo.
 echo [1/3] Downloading latest app files from GitHub...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$files = @('index.html','DIGI_SYS_Local_Server.py','Launch_DIGI_SYS_App.vbs','manifest.webmanifest','sw.js','icon.svg','Start_DIGI_SYS_Studio_Local.bat'); " ^
+  "$files = @('index.html','DIGI_SYS_Local_Server.py','Launch_DIGI_SYS_App.vbs','manifest.webmanifest','sw.js','icon.svg','Start_DIGI_SYS_Studio_Local.bat','VERSION','update_manifest.json','app.ico','icon-192.png','icon-512.png'); " ^
   "foreach ($f in $files) { " ^
   "  try { Invoke-WebRequest -UseBasicParsing -Uri ('%RAW_BASE%/' + $f) -OutFile ('%INSTALL_DIR%\' + $f) -ErrorAction Stop; Write-Host ('  OK: ' + $f) } " ^
   "  catch { if (Test-Path ('%~dp0' + $f)) { Copy-Item ('%~dp0' + $f) ('%INSTALL_DIR%\' + $f) -Force; Write-Host ('  LOCAL: ' + $f) } } " ^
@@ -35,6 +35,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  $lnk.Arguments = '"%INSTALL_DIR%\Launch_DIGI_SYS_App.vbs"'; " ^
   "  $lnk.WorkingDirectory = '%INSTALL_DIR%'; " ^
   "  $lnk.Description = 'DIGI_SYS EssayDB Studio Desktop App'; " ^
+  "  $lnk.IconLocation = '%INSTALL_DIR%\app.ico,0'; " ^
   "  $lnk.Save(); " ^
   "}"
 

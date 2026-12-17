@@ -1,3 +1,9 @@
 DIGI_SYS_checkpoint.json
 *.pyc
 __pycache__/
+_old_version/
+*.new
+_DIGI_SYS_last_autoload.txt
+_chrome_profile/
+_old_shortcuts/
+_server_error.log
