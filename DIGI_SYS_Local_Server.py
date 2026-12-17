@@ -142,13 +142,49 @@ LOCAL_BRIDGE_JS = r"""
       }
     } catch (e) {}
 
+    // 서술형 추출(문자인식) 진행 창: 오른쪽 아래, 10초마다 새로 고침
+    try {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;right:12px;bottom:30px;z-index:9998;width:330px;background:#111827;color:#e5e7eb;border:1px solid #10b981;border-radius:12px;padding:12px;font:13px Malgun Gothic,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700;color:#fbbf24">서술형 추출 진행<span id="ocr-x" style="cursor:pointer;color:#9ca3af">접기</span></div>
+        <div id="ocr-body"><div id="ocr-state" style="margin:6px 0"></div>
+        <div style="background:#374151;border-radius:6px;height:10px"><div id="ocr-bar" style="background:#10b981;height:10px;border-radius:6px;width:0"></div></div>
+        <div id="ocr-merged" style="margin:6px 0;color:#a7f3d0"></div>
+        <pre id="ocr-recent" style="font-size:11px;color:#9ca3af;white-space:pre-wrap;margin:4px 0;max-height:90px;overflow:auto"></pre>
+        <button id="ocr-merge" style="background:#10b981;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer">결과 반영</button>
+        <a href="/essay_view" target="_blank" style="margin-left:8px;color:#fbbf24;font-weight:700">서술형 문항 보기 ↗</a></div>`;
+      document.body.appendChild(box);
+      document.getElementById('ocr-x').onclick = () => { const b = document.getElementById('ocr-body'); const h = b.style.display === 'none'; b.style.display = h ? '' : 'none'; document.getElementById('ocr-x').textContent = h ? '접기' : '펼치기'; };
+      const refresh = async () => {
+        try {
+          const s = await (await fetch('/api/ocr_status', { cache: 'no-store' })).json();
+          document.getElementById('ocr-state').textContent = `${s.running ? '● 작업 중' : '○ 멈춤'} · 읽은 시험지 ${s.read.toLocaleString()} / ${s.total.toLocaleString()}건`;
+          document.getElementById('ocr-bar').style.width = (100 * s.read / s.total).toFixed(1) + '%';
+          const m = s.merged || {};
+          document.getElementById('ocr-merged').textContent = m.descriptive_items_extracted ? `앱 반영: 서술형 ${Number(m.descriptive_items_extracted).toLocaleString()}문항 (${m.ocr_merged_at || ''})` : '';
+          document.getElementById('ocr-recent').textContent = (s.recent || []).join('\n');
+        } catch (e) {}
+      };
+      document.getElementById('ocr-merge').onclick = async () => {
+        const b = document.getElementById('ocr-merge'); b.disabled = true; b.textContent = '반영 중...';
+        try { const r = await (await fetch('/api/ocr_merge', { method: 'POST' })).json(); b.textContent = r.ok ? '반영 완료 → 새로 고침' : '실패'; if (r.ok) setTimeout(() => location.reload(), 800); }
+        catch (e) { b.textContent = '실패'; }
+        setTimeout(() => { b.disabled = false; b.textContent = '결과 반영'; }, 4000);
+      };
+      refresh(); setInterval(refresh, 10000);
+    } catch (e) {}
+
     // 작업폴더 JSON이 체크포인트보다 새로우면 파일창 없이 바로 불러온다
     try {
       const r = await fetch('/api/load_work_files');
       if (r.ok && typeof window.__digiLoadFile === 'function') {
         const wf = await r.json();
         // 창(브라우저)마다 마지막으로 불러온 파일 시각을 기억해, 파일이 바뀌었으면 다시 불러온다
-        if (String(wf.newest_mtime) !== localStorage.getItem('digi_work_mtime')) {
+        // 앱이 자체 저장본을 복원할 시간을 준 뒤, 화면이 비어 있거나 파일이 바뀌었으면 불러온다
+        await new Promise((ok) => setTimeout(ok, 1500));
+        const slot = document.getElementById('slot-status-master');
+        const empty = !slot || /미로드|\(0건\)/.test(slot.textContent);
+        if (empty || String(wf.newest_mtime) !== localStorage.getItem('digi_work_mtime')) {
           for (const f of wf.files) {
             window.__digiLoadFile(new File([f.text], f.name, { type: 'application/json' }));
             await new Promise((ok) => setTimeout(ok, 700));
@@ -195,38 +231,6 @@ LOCAL_BRIDGE_JS = r"""
           };
         }
       }
-    } catch (e) {}
-
-    // 서술형 추출(문자인식) 진행 창: 오른쪽 아래, 10초마다 새로 고침
-    try {
-      const box = document.createElement('div');
-      box.style.cssText = 'position:fixed;right:12px;bottom:30px;z-index:9998;width:330px;background:#111827;color:#e5e7eb;border:1px solid #10b981;border-radius:12px;padding:12px;font:13px Malgun Gothic,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)';
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700;color:#fbbf24">서술형 추출 진행<span id="ocr-x" style="cursor:pointer;color:#9ca3af">접기</span></div>
-        <div id="ocr-body"><div id="ocr-state" style="margin:6px 0"></div>
-        <div style="background:#374151;border-radius:6px;height:10px"><div id="ocr-bar" style="background:#10b981;height:10px;border-radius:6px;width:0"></div></div>
-        <div id="ocr-merged" style="margin:6px 0;color:#a7f3d0"></div>
-        <pre id="ocr-recent" style="font-size:11px;color:#9ca3af;white-space:pre-wrap;margin:4px 0;max-height:90px;overflow:auto"></pre>
-        <button id="ocr-merge" style="background:#10b981;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer">결과 반영</button>
-        <a href="/essay_view" target="_blank" style="margin-left:8px;color:#fbbf24;font-weight:700">서술형 문항 보기 ↗</a></div>`;
-      document.body.appendChild(box);
-      document.getElementById('ocr-x').onclick = () => { const b = document.getElementById('ocr-body'); const h = b.style.display === 'none'; b.style.display = h ? '' : 'none'; document.getElementById('ocr-x').textContent = h ? '접기' : '펼치기'; };
-      const refresh = async () => {
-        try {
-          const s = await (await fetch('/api/ocr_status', { cache: 'no-store' })).json();
-          document.getElementById('ocr-state').textContent = `${s.running ? '● 작업 중' : '○ 멈춤'} · 읽은 시험지 ${s.read.toLocaleString()} / ${s.total.toLocaleString()}건`;
-          document.getElementById('ocr-bar').style.width = (100 * s.read / s.total).toFixed(1) + '%';
-          const m = s.merged || {};
-          document.getElementById('ocr-merged').textContent = m.descriptive_items_extracted ? `앱 반영: 서술형 ${Number(m.descriptive_items_extracted).toLocaleString()}문항 (${m.ocr_merged_at || ''})` : '';
-          document.getElementById('ocr-recent').textContent = (s.recent || []).join('\n');
-        } catch (e) {}
-      };
-      document.getElementById('ocr-merge').onclick = async () => {
-        const b = document.getElementById('ocr-merge'); b.disabled = true; b.textContent = '반영 중...';
-        try { const r = await (await fetch('/api/ocr_merge', { method: 'POST' })).json(); b.textContent = r.ok ? '반영 완료 → 새로 고침' : '실패'; if (r.ok) setTimeout(() => location.reload(), 800); }
-        catch (e) { b.textContent = '실패'; }
-        setTimeout(() => { b.disabled = false; b.textContent = '결과 반영'; }, 4000);
-      };
-      refresh(); setInterval(refresh, 10000);
     } catch (e) {}
 
     let lastSyncedTime = '';
