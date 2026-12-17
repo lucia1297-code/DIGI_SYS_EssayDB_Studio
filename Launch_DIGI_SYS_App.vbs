@@ -24,6 +24,9 @@ If state <> 0 Then
   Next
 End If
 
+' Already open? Bring that window to front instead of opening a second one.
+If shell.AppActivate("DIGI_SYS EssayDB Studio") Then WScript.Quit
+
 chrome1 = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 chrome2 = "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 edge1 = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
